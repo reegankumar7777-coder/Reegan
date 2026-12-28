@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Khivraj Maruti Spares — Stock & Bin Editor (26-12-2026)</title>
+  <title>Khivraj Maruti Spares — Stock & Bin Editor</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -17,9 +17,6 @@
       --bin-bg: #fef3c7;
       --bin-ink: #78350f;
       --bin-border: #f59e0b;
-      --ok: #15803d;
-      --warn: #b45309;
-      --danger: #b91c1c;
       --border: #e2e8f0;
       --radius: 14px;
     }
@@ -29,7 +26,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--ink);
-      padding-bottom: 92px;
+      padding-bottom: 96px;
     }
     header {
       position: sticky;
@@ -46,7 +43,7 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .hdr-title { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; }
+    .hdr-title { font-size: 16px; font-weight: 800; }
     .hdr-sub { font-size: 11px; opacity: 0.9; margin-top: 2px; }
     .hdr-actions { display: flex; gap: 6px; align-items: center; }
     .btn-icon {
@@ -102,6 +99,30 @@
       white-space: nowrap;
     }
 
+    .upload-strip {
+      margin: 10px 12px 2px;
+      background: #fff;
+      border: 1px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .upload-info { font-size: 12px; color: #334155; font-weight: 600; }
+    .upload-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
     .filters {
       display: flex;
       gap: 6px;
@@ -153,8 +174,6 @@
       border: 2px solid #16a34a;
       background: #f0fdf4;
     }
-    .item-card:active { transform: scale(0.992); }
-
     .hero-row {
       display: flex;
       justify-content: space-between;
@@ -165,7 +184,6 @@
       font-size: 18px;
       font-weight: 900;
       color: var(--primary-dark);
-      letter-spacing: 0.3px;
       word-break: break-word;
       line-height: 1.2;
     }
@@ -177,7 +195,6 @@
       border-radius: 10px;
       font-size: 17px;
       font-weight: 900;
-      letter-spacing: 0.4px;
       white-space: nowrap;
       text-align: center;
     }
@@ -193,7 +210,6 @@
       text-align: right;
       margin-top: 2px;
     }
-
     .sub-details {
       margin-top: 6px;
       font-size: 11px;
@@ -202,7 +218,6 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px 10px;
-      line-height: 1.3;
     }
     .part-desc {
       font-size: 11px;
@@ -212,18 +227,9 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .mini-stat {
-      font-size: 11px;
-      color: #475569;
-      font-weight: 600;
-    }
+    .mini-stat { font-size: 11px; color: #475569; font-weight: 600; }
     .mini-stat strong { color: #0f172a; }
-    .edit-hint {
-      margin-left: auto;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--primary);
-    }
+    .edit-hint { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--primary); }
 
     #scannerModal {
       display: none;
@@ -288,12 +294,7 @@
       border-radius: 14px;
       padding: 12px;
     }
-    .bin-edit-label {
-      font-size: 12px;
-      font-weight: 800;
-      color: #92400e;
-      text-transform: uppercase;
-    }
+    .bin-edit-label { font-size: 12px; font-weight: 800; color: #92400e; text-transform: uppercase; }
     .bin-input {
       width: 100%;
       margin-top: 6px;
@@ -370,7 +371,6 @@
       font-size: 12px;
       font-weight: 700;
       z-index: 80;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
       white-space: nowrap;
     }
   </style>
@@ -380,7 +380,7 @@
     <div class="hdr-top">
       <div>
         <div class="hdr-title">Khivraj Maruti Spares — Bin Editor</div>
-        <div class="hdr-sub">Stock: 26-12-2026 • 7,917 Parts • Edit &amp; Mail (.xlsx)</div>
+        <div id="hdrMeta" class="hdr-sub">Upload CSV / XLSX stock file to load full catalog</div>
       </div>
       <div class="hdr-actions">
         <button id="soundToggle" class="btn-icon active" onclick="toggleSound()">🔊 ON</button>
@@ -396,8 +396,14 @@
     </div>
   </header>
 
+  <div class="upload-strip">
+    <div id="fileStatus" class="upload-info">Select stock CSV / XLSX (e.g. stk on 26-12-2026.csv)</div>
+    <input id="stockFileInput" type="file" accept=".csv,.xlsx,.xls" style="display:none;" onchange="handleFileUpload(event)" />
+    <button class="upload-btn" onclick="document.getElementById('stockFileInput').click()">📂 Load Stock File</button>
+  </div>
+
   <div class="filters">
-    <button class="chip active" data-f="ALL" onclick="setFilter('ALL', this)">All (7,917)</button>
+    <button id="chipAll" class="chip active" data-f="ALL" onclick="setFilter('ALL', this)">All</button>
     <button class="chip edited-chip" data-f="EDITED" onclick="setFilter('EDITED', this)">Bin Edited (<span id="chipEditedCount">0</span>)</button>
     <button class="chip" data-f="NOBIN" onclick="setFilter('NOBIN', this)">NOBIN</button>
     <button class="chip" data-f="FA01A01" onclick="setFilter('FA01A01', this)">FA01A01</button>
@@ -406,12 +412,11 @@
   </div>
 
   <div class="stats-bar">
-    <span id="resultCount">Loading...</span>
+    <span id="resultCount">Ready</span>
     <span id="editedStatus">Edited Bins: 0</span>
   </div>
 
   <div id="listWrap" class="list-wrap"></div>
-
   <div id="toast" class="toast"></div>
 
   <div id="scannerModal">
@@ -421,7 +426,7 @@
         <button class="btn btn-cancel" style="flex:0;padding:6px 12px;" onclick="closeScanner()">Close</button>
       </div>
       <div id="reader"></div>
-      <div style="font-size:12px;color:#64748b;margin-top:8px;">Camera barcode scan or type directly into search.</div>
+      <div style="font-size:12px;color:#64748b;margin-top:8px;">Scan barcode or type part number in search bar.</div>
     </div>
   </div>
 
@@ -429,7 +434,6 @@
     <div class="sheet">
       <div id="ePartNum" class="sheet-part"></div>
       <div id="eDesc" class="sheet-desc"></div>
-
       <div class="mini-grid">
         <div class="mini-card">
           <div class="mini-lbl">Current Stock</div>
@@ -444,7 +448,6 @@
           <div id="eOldBin" class="mini-val" style="color:#b45309;"></div>
         </div>
       </div>
-
       <div class="bin-edit-panel">
         <div class="bin-edit-label">Edit New Bin Location</div>
         <input id="newBinInput" class="bin-input" type="text" placeholder="Enter new bin (e.g. GA11J09)" autocomplete="off" />
@@ -463,6 +466,446 @@
   </div>
 
   <script>
+    const EDITS_KEY = "khivraj_bin_edits_v6";
+    const CATALOG_KEY = "khivraj_stock_catalog_v6";
+    const TARGET_EMAIL = "sparesgdy@khivrajmotors.com";
+
     // [PartNum, Description, Category, MRP, CurrentStock, OriginalBin]
-    const RAW_DATA = [];
-    RAW_DATA.push(...[["01421-0816A","BOLTEGR VALVE STUD","M",55.0,2.0,"GA11Q06"],["01421-0820A","BOLT","M",44.0,8.0,"GA11J09"],["01421-0835A","STUD BOLT","M",60.0,7.0,"GA11J09"],["01421M0860A","BOLT INTK MANF TO HEAD STUD","M",9.0,50.0,"FA01A01"],["01421M1045A","BOLTBLOCK & T/M","M",13.0,8.0,"FA01A01"],["01550-1290C","BOLT TRQ ROD & TRQ ROD BRKT","M",145.0,1.0,"GA12P09"],["01550M0612A","BOLT FRT HOOD HINGE","M",5.0,984.0,"GA04F01"],["01550M0616A","BOLT","M",6.5,154.0,"GB03D06"],["01550M0620A","BOLT","M",7.0,1396.0,"GA04I02"],["01550M0820A","BOLT T/M HOOK","M",5.0,50.0,"FA01A01"],["01550M0825A","BOLT","M",8.0,20.0,"FA01A01"],["01550M0890A","BOLT","M",12.0,4.0,"GA13L01"],["01550M0895A","BOLT","M",14.0,16.0,"FA01A01"],["01550M1020A","BOLT","M",8.0,10.0,"FA01A01"],["01550M1025C","BOLTENG RR TRQ ROD BRKT","M",16.0,285.0,"FA01A01"],["01550M1040A","BOLT","M",11.0,9.0,"GA12A03"],["01550M1045A","BOLT","M",12.0,10.0,"FA01A01"],["01550M1085A","BOLT","M",14.0,2.0,"GA13J02"],["01550M1240A","BOLTENG MTG BRKT RR TO T/M","M",18.0,2.0,"FA01A01"],["01550M1245A","BOLT","M",18.0,1.0,"GA11C01"],["01550M1265A","BOLTBLOCK & T/M CASE","M",24.0,10.0,"GA12F05"],["01551M1020C","BOLTFR SUSPENSION FRAME REAR","M",15.0,40.0,"GA12I07"],["01551M1025A","BOLT","M",12.0,20.0,"GB10F01"],["01570M0825A","BOLT","M",6.0,8.0,"FA01A01"],["02112M0608A","SCREWBREATHER PLATE","M",12.0,2.0,"GA11S09"],["02162M0612A","BOLTENG HARN BODY","M",3.0,74.0,"GA04B05"],["03141M0512A","SCREW","M",2.0,40.0,"FA01A01"],["04211M13149","KNOCK PIN","M",5.0,6.0,"GA11J02"],["04211M13189","PINCYLINDER HEAD DOWEL","M",6.0,15.0,"GA14P01"],["04221-06129","PIN  (MT)","M",55.0,9.0,"GA01S07"],["06111-06003","BALL","M",30.0,10.0,"GA13H07"],["06111M06004","BALL","M",1.0,100.0,"GA12I02"],["07130-0616A","BOLTROCKER SHAFT","M",65.0,50.0,"GA11Q06"],["07130-0625A",".BOLT","M",56.0,9.0,"FA01A01"],["07130-0825A","BOLTFUEL CONTROL UNIT","M",79.0,8.0,"GA11S06"],["08310M0012A","NUT","M",4.0,111.0,"GA02M02"],["08316M1005A","NUT","M",2.0,65.0,"GB01B02"],["08316M1006A","NUT","M",6.5,156.0,"FA01A01"],["08316M1008A","NUT","M",5.0,259.0,"GA04F03"],["08316M1010A","NUT","M",10.0,132.0,"GA04E01"],["08316M1012A","NUT","M",7.0,21.0,"GA14E03"],["08321-0112A","LOCK WASHER","M",59.0,50.0,"GA13L04"],["08322-0110A","WASHER","M",42.0,2.0,"FA01A01"],["08331M31229","CIRCLIPSPEEDOMETER EXCITER RING","M",3.0,3.0,"GA12A07"],["08331M31249","CIRCLIP","M",4.0,23.0,"GA12A02"],["08331M41529","CIRCLIP","M",11.0,19.0,"GA01E06"],["09103-08300","BOLTCRANKCASE NO.3","M",81.0,6.0,"GA11T01"],["09103-10055","BOLTENG MTG RH(BRKT TO ENG)","M",106.0,1.0,"GA14K05"],["09103-10189","BOLT 10X23","M",115.0,4.0,"GA11F07"],["09103-10414","BOLT10X105","M",115.0,6.0,"GA11I05"],["09103-10426","BOLTENG RR MTG TO BRKT","M",124.0,20.0,"GA11N09"],["09103-12138","BOLTTRQ ROD & TRQ ROD BRKT","M",135.0,1.0,"GA11W09"],["09103M06248","BOLT(6X20)","M",8.0,10.0,"GA11D06"],["09103M06315","BOLT (6X25)","M",6.0,16.0,"GA12M06"],["09103M10322","BOLT (10X105)","M",31.0,10.0,"GA11I04"],["09103M10463","BOLTBLOCK & T/M CASE","M",18.0,10.0,"FA01A01"],["09103M10713","BOLT","M",23.0,16.0,"GA12B07"],["09103M12134","BOLTENG MTG RH(BRKT TO ENG)","M",55.0,2.0,"GA13L07"],["09108-08297","BOLTSTUD EXH MANF","M",330.0,1.0,"1"],["09108-10134","STUD BOLT","M",100.0,6.0,"GA14G06"],["09108M10165","BOLTENG MTG LH STUD","M",32.0,2.0,"GA01H08"],["09108M12020","BOLT","M",49.0,1.0,"1"],["09111M08102","BOLTSPARE TIRE CARRIER","M",11.0,50.0,"FA01A01"],["09113M10016","BOLTFR SUSPENSION FRAME REAR","M",25.0,8.0,"GA01J05"],["09117M08096","BOLT CLUTCH COVER","M",6.0,143.0,"GA04M01"],["09117M08107","BOLT","M",24.0,10.0,"GA12I06"],["09117M10060","BOLT","M",10.0,10.0,"FA01A01"],["09118-08119","BOLTGEAR SHF CONT LEVER","M",70.0,10.0,"GA12S06"],["09118-08167","BOLT8X30","M",69.0,5.0,"GA13G03"],["09119-06090","BOLT6X30","M",48.0,5.0,"FA01A01"],["09119-10073","BOLT (10X65)","M",299.0,2.0,"GB02I03"],["09119-12011","BOLT","M",69.0,28.0,"GA13I04"],["09119M08118","BOLTFR MTG","M",10.0,10.0,"GA13P04"],["09128-06090","BOLTSIDE SILL SPLASH","M",68.0,2.0,"GA14K01"],["09132M05058","SCREWDOOR INSIDE HANDLE","M",2.0,82.0,"GA13K02"],["09135M14018","BOLTFR SUSPENSION FRAME NO.1","M",148.0,2.0,"GA01G02"],["09136M05030","SCREW WITH WASHER (ZEN MINOR LX MPI","M",2.0,30.0,"GA11F05"],["09137-08004","SCREW","M",50.0,26.0,"GA12U09"],["09139-06104","SCREW6X26","M",54.0,2.0,"GA12Q02"],["09139-08025","SCREWBACK DOOR STRIKER","M",70.0,2.0,"GA01J07"],["09140M12039","NUTTIE-ROD END STUD","M",7.0,11.0,"GA04F02"],["09140M12040","WHEEL NUT","M",15.0,232.0,"GA04D06"],["09148M06022","NUT","M",11.0,989.0,"GA04K01"],["09150M06010","NUT (MT)","M",7.0,8.0,"GA12B01"],["09159-08130","NUTTC","M",65.0,1.0,"GA12U03"],["09159-08140","NUT","M",73.0,2.0,"GA01U09"],["09159-10048","NUTM10X1.25X12","M",60.0,10.0,"GA01S09"],["09159-10116","NUT","M",70.0,6.0,"GA14M08"],["09159-12064","NUT","M",70.0,10.0,"GA11B05"],["09159-12073","NUT","M",210.0,1.0,"GA13H04"],["09159-18026","NUT","M",198.0,10.0,"GA14B03"],["09159-20009","NUT","M",240.0,14.0,"GA01C05"],["09159M10L04","NUT","M",8.0,6.0,"GA12N04"],["09159M12069","NUT","M",9.0,75.0,"GA12A03"],["09159M16025","NUT COUTERSHAFT","M",18.0,6.0,"GA14R06"],["09159M18008","NUT DRIVE SHAFT","M",25.0,20.0,"GA01T08"],["09159M18024","NUTDRIVE SHAFT","M",45.0,12.0,"GA14L08"],["09160M08135","WASHERT/M CONT CABLE REAR","M",2.0,8.0,"FA01A01"],["09160M18017","WASHER (18X35X4)","M",7.0,20.0,"FA01A01"],["09160M38003","WASHER (T:0.85)","M",14.0,2.0,"GA11O03"],["09160M38004","WASHER (T:0.90)","M",15.0,2.0,"GA11O04"],["09160M38005","WASHER (T:0.95)","M",15.0,2.0,"GA11O08"],["09160M38006","WASHER (T:1.00)","M",15.0,2.0,"GA11O07"],["09160M38007","WASHER (T:1.05)","M",16.0,1.0,"GA11O05"],["09161M16014","WASHERREVERSE GEAR SHAFT","M",2.0,98.0,"GA01V03"],["09164M12017","WASHER","M",12.0,8.0,"GA12H09"],["09164M17011","WASHERDIFF SIDE PINION","M",10.0,2.0,"GA12S02"],["09168-12017","WASHER HIGH PRESSURE","M",48.0,1.0,"GA01N08"],["09168-14015","GASKET","M",70.0,118.0,"GA12T05"],["09168M08016","GASKETSHF & SELECT GUIDE BOLT","M",6.0,196.0,"GA13G05"],["09168M14012","GASKET","M",12.0,471.0,"GA04J05"],["09168M14015","GASKETOIL DRAIN PLUG","M",15.0,535.0,"GA04J05"],["09181M41011","SHIMBEARING SET T1.00","M",11.0,2.0,"FA01A01"],["09205-03019","PIN","M",50.0,1.0,"GA01D03"],["09205-04015","PIN","M",148.0,8.0,"GA11M07"],["09205M04025","PINGEAR SHIFT FORK","M",3.0,8.0,"GA12J02"],["09205M05007","SPRING PIN GEAR","M",3.0,84.0,"GA01U03"],["09205M06023","PIN","M",3.0,5.0,"GA14W04"],["09206M06005","PINOIL PUMP CASE","M",5.0,6.0,"GA14D05"],["09209M09L02","LINKAGE","M",7.0,24.0,"GA01E09"],["09209M14003","LINKAGEFR HOOD STAY","M",10.0,3.0,"GA01S02"],["09241-08003","PLUG","M",45.0,7.0,"GA13T05"],["09246-08004","PLUG","M",110.0,2.0,"GA11G03"],["09246M16017","PLUG T/M OIL DRAIN","M",39.0,64.0,"GA01N05"],["09247M12101","PLUG","M",14.0,7.0,"GA01N01"],["09247M14027","PLUG OIL DRAIN","M",35.0,121.0,"GA04J04"],["09248-18011","PLUG","M",155.0,4.0,"GA04K06"],["09250M10032","CAPCOWLPANEL TOP","M",8.0,10.0,"FA01A01"],["09250M15022","CAPDASH UPPER X MBR","M",6.0,2.0,"NOBIN"],["09250M20015","CAP SILL SIDE HOLE FRONT","M",2.0,1.0,"GA14M04"],["09250M30011","CAP REAR FOG HARN HOLE","M",2.0,1.0,"GA11O05"],["09263M10503","ROLLER BEARING","M",23.0,4.0,"GA11G08"],["09280M10015","O RING","M",5.0,44.0,"GA01F02"],["09280M13010","O-RING ROCKER ARM SHAFT","M",5.0,2.0,"GA02M05"],["09280M14009","O-RING","M",7.0,8.0,"FA01A01"],["09280M28008","O RING","M",8.0,11.0,"GA12H07"],["09280M28L01","O-RINGWATER INLET PIPE","M",8.0,15.0,"GA14R08"],["09280M46001","O RING (D:2.4ID:45.7)","M",5.0,10.0,"GA12I09"],["09283-48007","OIL SEAL","M",185.0,4.0,"GA01G05"],["09283M20065","OIL SEAL","M",19.0,6.0,"GA01H09"],["09283M28L01","SEAL OIL (28X50X8)","M",58.0,2.0,"FA01A01"],["09283M32047","SEALEXTENSION CASE OIL","M",64.0,18.0,"GA12M09"],["09283M60005","SEALOIL","M",94.0,1.0,"GA01K09"],["09305M14006","BUSH","M",3.0,8.0,"GA01G08"],["09320M09022","CUSHION INJECTOR","M",20.0,12.0,"GA13D09"],["09321M06026","CUSHION","M",3.0,60.0,"GA14R07"],["09321M07003","CUSHION","M",7.0,2.0,"GA11H08"],["09352M70111-260","HOSE","M",29.0,2.0,"GC04G01"],["09355M35L01-220","HOSEVAC(AIR PUMP TO VSV)","M",17.0,1.0,"GC04C04"],["09356M75141-500","HOSE WATER BY PASS(F8B MPFI)","M",60.0,6.0,"GD05F03"],["09359-35751-600","HOSE 3.5*7.5*600","M",505.0,1.0,"GC04F01"],["09360M10026","BOLT","M",15.0,10.0,"GA12N06"],["09364M08004","UNION BREATHER HOSE","M",8.0,19.0,"FA01A01"],["09367M08004","3 WAY","M",6.0,9.0,"GA13L05"],["09380M19005","CIRCLIP","M",3.0,10.0,"GA01V07"],["09380M25015","CIRCLIPMAIN SHAFT RR BEARING","M",4.0,6.0,"FA01A01"],["09381-18002","CIRCLIP","M",36.0,2.0,"GA14D07"],["09383M13005","E RING","M",9.0,15.0,"GA14N06"],["09385-08004","CLIP","M",40.0,2.0,"GA11U03"],["09385M08L01","PIN SNAP","M",8.0,1.0,"GA11C09"],["09385M12002","CLIP","M",6.0,18.0,"GA01V02"],["09388-00009","SPRING","M",46.0,7.0,"GA12B09"],["09400M34311","CLAMP","M",15.0,64.0,"GB10C01"],["09401-10409","CLIP","M",51.0,8.0,"GA01B03"],["09401-11420","CLIP FUEL HOSE","M",79.0,5.0,"GA02T01"],["09401-14404","CLIP","M",51.0,10.0,"GA11I07"],["09401-18403","CLIP","M",90.0,14.0,"GA12H04"],["09401-18418","CLIPEGR COOLER HOSE","M",110.0,2.0,"GA11Q09"],["09401-30404","CLIPOIL INLET HOSE","M",111.0,12.0,"GA12H01"],["09401-31406","CLIP RADIATOR HOSE OUTLET","M",175.0,2.0,"GA13R07"],["09401-35403","CLIPRADIATOR HOSE","M",171.0,6.0,"FA01A01"],["09401M11001","CLIP","M",14.0,4.0,"GA02C03"],["09401M11419","CLIPPURGE HOSE","M",6.0,20.0,"GA13A04"],["09401M11432","CLIP","M",6.0,20.0,"GA12M02"],["09401M12410","CLIP RADIATOR HOSE","M",8.0,4.0,"GA02N07"],["09401M12L05","CLIPHOSE WATER BYPASS","M",7.0,16.0,"GA02D03"],["09401M13433","CLIPFUEL HOSE","M",18.0,4.0,"FA01A01"],["09401M15411","CLAMP","M",6.0,106.0,"GA03I04"],["09401M18402","CLIP","M",6.0,4.0,"GA14H04"],["09401M18L07","CLIPOIL DRAIN HOSE","M",9.0,2.0,"GA12F09"],["09401M21410","CLIPHTR OUTLET HOSE(DASH SIDE)","M",16.0,30.0,"GA13F06"],["09401M23411","CLIP","M",34.0,74.0,"GA14Q03"],["09401M30406","CLIPRDTR HOSE","M",21.0,14.0,"GA11L03"],["09401M33405","CLIPRDTR HOSE","M",28.0,2.0,"GA14K09"],["09402-28511","CLAMP","M",189.0,10.0,"GA11U01"],["09402-46511","CLAMP","M",230.0,9.0,"GA12P08"],["09402M69511","CLAMPAIR CLNR OUT HOSE(TB)","M",56.0,1.0,"GA03K01"],["09403M07311","CLAMP","M",5.0,2.0,"GA01E08"],["09403M07407","CLAMP","M",8.0,13.0,"GA01E04"],["09403M35303","CLAMPWTR HOSE","M",16.0,7.0,"GA11W07"],["09408-00309","CLAMPFUEL HOSE","M",70.0,1.0,"GA11G06"],["09409-08351","CLIPI/P CLUSTER","M",80.0,2.0,"GA14J01"],["09409M06314","CLIPFRONT DOOR TRIM","M",10.0,43.0,"GA04G01"],["09409M06338",".CLIPCOWL TOP SIDE GARNISH","M",2.0,80.0,"GA14K02"],["09409M06L02-5PK","CLIP REAR FLOOR CARPET (BLACK","M",4.0,20.0,"GA01M07"],["09409M06L02-6GS","CLIPROOF LINING","M",4.0,70.0,"GA13O05"],["09409M07019-R8J","CLIP (GRAY)","M",5.0,79.0,"GA04K03"],["09409M07308-5PK","CLIP(BLACK)","M",5.0,40.0,"GA04G02"],["09409M07L01","CLIP","M",8.5,9004.0,"GA04H02"],["09409M07L02","CLIP","M",4.0,1933.0,"GA04D05"],["09409M08006","CLIP","M",6.0,2292.0,"GA04H03"],["09409M08011","CLIPFR DOOR SPLASH GUARD","M",3.0,40.0,"GA13V02"],["09409M08308-5PK","CLIPBACK DOOR TRIM","M",3.0,20.0,"GA01R08"],["09409M08344",".CLIP","M",2.0,90.0,"GA11L04"],["09409M08L06","CLIP DOOR TRIM","M",4.0,81.0,"GA04G04"],["09409M10304","CLIP","M",3.0,5.0,"GA12S01"],["09409M10321","CLIP SPLASH GUARD","M",3.0,8.0,"GA01Q09"],["09409M10L02","CLIP","M",6.0,123.0,"1"],["09471-12028",".BULB(12V3.4W)","M",60.0,10.0,"GA05F02"],["09471-12188","BULB12V55W H7","M",867.0,8.0,"GA05J04"],["09471M12056","BULB21W12V","M",42.0,45.0,"GA05F04"],["09471M12057","BULB21/5 W12V","M",67.0,137.0,"GA05F03"],["09471M12076","BULB","M",44.0,172.0,"GA05F02"],["09471M12090","BULB 12V(SX4 MINOR 2009)","M",110.0,43.0,"GA05G03"],["09471M12122","BULB H1","M",215.0,4.0,"GA05H01"],["09471M12146","BULB W16W","M",72.0,20.0,"GA05I02"],["09471M12151","BULB (12V60WHB3)","M",400.0,3.0,"GA05G04"],["09471M12181","BULB (12V10W)","M",74.0,11.0,"GA05H01"],["09471M12188","BULB 12V-55W","M",275.0,21.0,"GA05G03"],["09471M12191","BULB(12V-W21W)","M",93.0,20.0,"GA05I01"],["09471M121A0","REAR TURN SIGNAL BULB","M",145.0,19.0,"GA05I04"],["09471M12202","BULB (12V WY21W)","M",155.0,9.0,"GA05J01"],["09471M12210","BULB (12V35W H8)","M",595.0,11.0,"GA05G04"],["09471M12211",".BULB (12V35W H8)","M",470.0,15.0,"GA05I03"],["09471M12236","BULB H16","M",490.0,33.0,"GA05H03"],["09471M12245","BULB","M",75.0,40.0,"GA05G01"],["09471M12250","BULB(12V-55W)","M",315.0,10.0,"GA05H04"],["09471M12255","BULB (12V 10W)","M",66.0,1.0,"GA05J01"],["09471M12256","BULB 12V-16W","M",100.0,2.0,"GA05I01"],["09471M12257","BULB 12V-60W","M",410.0,6.0,"GA05J02"],["09471M12258","LED SOCKET","M",1180.0,1.0,"GA01W03"],["09471M12L04","BULB(12V.10W)","M",83.0,10.0,"GA05G03"],["09481-30401","FUSE30A","M",161.0,7.0,"GA02L02"],["09481M10102","FUSE 10 AMP.","M",8.0,8.0,"GA02K03"],["09481M10504",".FUSE (10A)","M",6.0,1.0,"GA02I03"],["09481M20504",".FUSE (20A)","M",6.0,32.0,"GA02K08"],["09481M30401","FUSE 30 AMP","M",70.0,17.0,"GA02I08"],["09481M30402","FUSE (30A)","M",40.0,8.0,"GA02L01"],["09481M30403",".FUSE (30A)","M",44.0,9.0,"GA02J02"],["09481M30504",".FUSE (30A)","M",6.0,20.0,"FA01A01"],["09482-00642","SPARK PLUG (NGKILZKR7D8)(PLATINUM-","M",2005.0,18.0,"GA05E03"],["09482-00668","PLUGSPARK","M",1480.0,12.0,"GA05C03"],["09482M00448","SPARK PLUG  NGK","M",140.0,43.0,"GA05D01"],["09482M00551","SPARK PLUGBKR6E(ZENESTEEM &GYPSY","M",80.0,48.0,"GA05D04"],["09482M00552","SPARK PLUG BPR5ES(OMNI & CAR F8B MP","M",80.0,17.0,"GA05D03"],["09482M00592","SPARK PLUG","M",95.0,42.0,"GA05D02"],["09482M00609","PLUGSPARK","M",119.0,381.0,"GA05C02"],["09482M00636","SPARK PLUG","M",205.0,398.0,"GA05D01"],["09482M00651","PLUGSPARK","M",585.0,107.0,"GA05E03"],["09482M00655","PLUGSPARK","M",130.0,63.0,"GA05C02"],["09482M00667","PLUGSPARK","M",665.0,26.0,"GA05E01"],["09482M00670","PLUGSPARK","M",615.0,76.0,"FA01A01"],["09800M40026","TOOLSETWAGON R","M",194.0,1.0,"GE08D01"],["09915M47341","OIL FILTER WRENCH","T",372.0,2.0,"FA01A01"],["09917M68610","CAM SHAFT LOCKING TOOL","T",951.0,2.0,"FA01A01"],["10100M77P00-SAP","HALF ENGINE ASSY","M",39890.0,1.0,"FA01A01"],["11115M83M00-001","GUIDEVALVE OS","M",24.0,2.0,"GA13K08"],["11117-69J00","BOLTCYLINDER HEAD","M",235.0,1.0,"GA14P02"],["11117M53M00","BOLTCYLINDER HEAD","M",55.0,4.0,"GA13H02"],["11117M58M00","BOLT COMPCYLINDER HEAD","M",51.0,9.0,"GA12L09"],["11123M83M00","O-RINGCAM HOUSING NO.1","M",6.0,3.0,"GA11T09"],["11129M86J00","PINCYL HEAD TO","M",5.0,4.0,"GA14G07"],["11141-81P00","GASKETCYLINDER HEAD","M",2550.0,2.0,"GA10D01"],["11141M52T00","GASKETCYLINDER HEAD","M",825.0,1.0,"GA10D01"],["11141M68K01","GASKET CYLINDER HEAD","M",750.0,1.0,"GA10D02"],["11141M68P00",".GASKETCYLINDER HEAD","M",999.0,3.0,"GA10D01"],["11141M72R00","GASKET CYLINDER HEAD","M",625.0,2.0,"GA10D02"],["11141M81R10","GASKETCYLINDER HEAD","M",650.0,3.0,"GA10E01"],["11141M83K01","GASKET CYLINDER HEAD","M",800.0,1.0,"GA10D01"],["11141M83M00-0B0","GASKETCYLINDER HEAD","M",530.0,1.0,"GA10D01"],["11141M86J20-0A0","GASKET CYL HEAD TO . 72","M",780.0,1.0,"GA10D01"],["11141M86J20-0B0","GASKET CYL HEAD TO . 82","M",830.0,1.0,"GA10D01"],["11141M86J20-0C0","GASKET CYL HEAD","M",830.0,1.0,"GA10D01"],["11162-71C10","O RINGCASE","M",120.0,1.0,"GA01O04"],["11162M78L00",".O RING DLI SENSOR CASE","M",5.0,24.0,"GA13K08"],["11170M52T00","COVER ASSYCYLINDER HEAD","M",1825.0,2.0,"GI03E01"],["11170M68PA0","COVER ASSYCYLINDER HEAD","M",2245.0,2.0,"FA01A01"],["11170M71M00","COVERCYLINDER HEAD","M",1249.0,1.0,"FA01A01"],["11170M71T00","COVER ASSYCYLINDER HEAD","M",1795.0,2.0,"GI03E01"],["11170M75T00","COVER ASSYCYLINDER HEAD","M",1567.0,1.0,"GF04C01"],["11170M81R10","COVER ASSYCYLINDER HEAD","M",1200.0,2.0,"FA01A01"],["11170M83P10","COVER ASSY CYLINDER HEAD","M",2042.0,1.0,"GF01E01"],["11171M68L10","CASE CAMSHAFT HSG","M",10585.0,1.0,"FA01A01"],["11178-71C10","BOLTCYL HD COVER","M",57.0,10.0,"GA11Q07"],["11178M86J00","BOLTCAMSHAFT H","M",8.0,1.0,"GA11D08"],["11179M68K00","O RING SPARK PLUG PIPE","M",13.0,4.0,"GA02H09"],["11179M71C11","GASKET SPARK PLUG","M",28.0,19.0,"GA02O02"],["11179M71C30","GASKETSPARK PLUG","M",23.0,2.0,"GA02P05"],["11179M86J00","BOLTCAMSHAFT H","M",12.0,2.0,"GA12S04"],["11181M86J30","SEPARATOR OIL & AIR","M",276.0,4.0,"GB03O03"],["11187M86J00","O RING","M",6.0,5.0,"GA14H07"],["11188M86J00","BOLTCRKC AIR OUTLET PIPE","M",6.0,2.0,"GA12M05"],["11189-73K00","GASKET CYL. HEAD COVER","M",985.0,1.0,"GA10D02"],["11189M52T00","GASKETCYLINDER HEAD COVER","M",240.0,2.0,"GA10E01"],["11189M68K10","GASKETCYLINDER HEAD COVER","M",140.0,6.0,"GC06B04"],["11189M68PA0","GASKETCYLINDER HEAD COVER","M",290.0,1.0,"GA10D01"],["11189M71C10","GASKETCYLINDER HEAD COVER","M",160.0,12.0,"GC06B03"],["11189M71T00","GASKETCYLINDER HEAD COVER","M",250.0,2.0,"GA10D01"],["11189M72R00","GASKETCYLINDER HEAD COVER","M",198.0,2.0,"GB06E01"],["11189M74L10","GASKET CYLINDER HEAD COVER","M",185.0,5.0,"GC06J02"],["11189M75T10","GASKETCYL HEAD COVER NO.1","M",290.0,1.0,"GA10D01"],["11189M75T20","GASKETCYL HEAD COVER NO.2","M",290.0,3.0,"GA10D01"],["11189M77P00","GASKETCYLINDER HEAD COVER","M",101.0,2.0,"GA14T02"],["11189M79J81","GASKET CAMSHAFT HSG","M",728.0,9.0,"GA10D02"],["11189M81R10","GASKETCYLINDER HEAD COVER","M",225.0,5.0,"GB06A04"],["11189M83M00","GASKETCYLINDER HEAD COVER","M",161.0,1.0,"GA14F07"],["11189M83P00",".GASKETCYLINDER HEAD COVER","M",420.0,3.0,"GA10D01"],["11189M84410","GASKETCYLINDER HEAD COVER","M",135.0,2.0,"FA01A01"],["11189M86J20","GASKET CAMSHAFT HSG","M",330.0,7.0,"GA10D01"],["11191M53M30","HOSE BREATHER","M",42.0,1.0,"GC05A04"],["11191M54T00","HOSEBREATHER","M",69.0,4.0,"GC03J01"],["11191M55KA0","HOSE BREATHER","M",110.0,2.0,"GC04D02"],["11191M65L00","HOSEBREATHER","M",37.0,1.0,"GC04I03"],["11191M68P00","HOSE BREATHER","M",34.0,5.0,"GC04A01"],["11191M77P00","HOSEBREATHER","M",61.0,1.0,"FA01A01"],["11191M77PA0","HOSE BREATHER","M",185.0,1.0,"FA01A01"],["11191M83K00","HOSE BREATHER","M",69.0,1.0,"FA01A01"],["11191M8
+    let RAW_DATA = [
+      ["01421-0816A","BOLTEGR VALVE STUD","M",55,2,"GA11Q06"],
+      ["01421-0820A","BOLT","M",44,8,"GA11J09"],
+      ["09250M15022","CAPDASH UPPER X MBR","M",6,2,"NOBIN"],
+      ["01421M0860A","BOLT INTK MANF TO HEAD STUD","M",9,50,"FA01A01"]
+    ];
+
+    let soundEnabled = true;
+    let currentFilter = "ALL";
+    let displayLimit = 60;
+    let activeIdx = null;
+    let html5Qr = null;
+    let audioCtx = null;
+    let binEdits = {};
+
+    try {
+      const savedEdits = localStorage.getItem(EDITS_KEY);
+      if (savedEdits) binEdits = JSON.parse(savedEdits);
+    } catch (e) {}
+
+    try {
+      const savedCat = localStorage.getItem(CATALOG_KEY);
+      if (savedCat) {
+        const parsed = JSON.parse(savedCat);
+        if (Array.isArray(parsed) && parsed.length > 0) RAW_DATA = parsed;
+      }
+    } catch (e) {}
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === "found" || type === "save") {
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.11);
+        } else {
+          osc.frequency.setValueAtTime(260, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.22);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("soundToggle");
+      btn.textContent = soundEnabled ? "🔊 ON" : "🔇 OFF";
+      btn.classList.toggle("active", soundEnabled);
+    }
+
+    function normalizeCode(str) {
+      return String(str || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    }
+
+    function getCurrentBin(idx) {
+      const edit = binEdits[String(idx)];
+      return edit ? edit.newBin : RAW_DATA[idx][5];
+    }
+
+    function updateMetaAndCounters() {
+      const total = RAW_DATA.length;
+      const count = Object.keys(binEdits).length;
+      document.getElementById("hdrMeta").textContent = `${total.toLocaleString("en-IN")} Parts • Edit & Mail (.xlsx)`;
+      document.getElementById("chipAll").textContent = `All (${total.toLocaleString("en-IN")})`;
+      document.getElementById("chipEditedCount").textContent = count;
+      document.getElementById("editedStatus").textContent = `Edited Bins: ${count}`;
+      document.getElementById("btnBadge").textContent = count;
+    }
+
+    function normalizeRowsFromObjects(rows) {
+      const out = [];
+      for (const r of rows) {
+        const pn = String(r["Part Num"] ?? r["PartNum"] ?? r["Part No"] ?? r["part_num"] ?? "").trim();
+        if (!pn) continue;
+        const desc = String(r["Part Description"] ?? r["Description"] ?? r["Desc"] ?? "").trim();
+        const cat = String(r["Category"] ?? r["Cat"] ?? "M").trim().toUpperCase();
+        const mrp = Number(r["MRP"] ?? r["Mrp"] ?? 0) || 0;
+        const stk = Number(r["Current Stock"] ?? r["Stock"] ?? r["Stk"] ?? 0) || 0;
+        const bin = String(r["Bin Location"] ?? r["Bin"] ?? r["OriginalBin"] ?? "NOBIN").trim() || "NOBIN";
+        out.push([pn, desc, cat, mrp, stk, bin]);
+      }
+      return out;
+    }
+
+    function handleFileUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          if (!window.XLSX) {
+            showToast("SheetJS library not loaded");
+            return;
+          }
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+          const parsed = normalizeRowsFromObjects(rows);
+          if (!parsed.length) {
+            showToast("No valid part rows found in file");
+            return;
+          }
+          RAW_DATA = parsed;
+          binEdits = {};
+          localStorage.removeItem(EDITS_KEY);
+          try {
+            localStorage.setItem(CATALOG_KEY, JSON.stringify(RAW_DATA));
+          } catch (err) {}
+          document.getElementById("fileStatus").textContent = `Loaded: ${file.name} (${parsed.length.toLocaleString("en-IN")} parts)`;
+          displayLimit = 60;
+          renderList();
+          playTone("found");
+          showToast(`Loaded ${parsed.length.toLocaleString("en-IN")} parts`);
+        } catch (err) {
+          playTone("missing");
+          showToast("Error reading stock file");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function onSearchInput() {
+      const val = document.getElementById("searchInput").value;
+      document.getElementById("clearBtn").style.display = val ? "block" : "none";
+      displayLimit = 60;
+      renderList();
+    }
+
+    function clearSearch() {
+      const inp = document.getElementById("searchInput");
+      inp.value = "";
+      document.getElementById("clearBtn").style.display = "none";
+      displayLimit = 60;
+      renderList();
+      inp.focus();
+    }
+
+    function setFilter(f, el) {
+      currentFilter = f;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      if (el) el.classList.add("active");
+      displayLimit = 60;
+      renderList();
+    }
+
+    function getFilteredIndices() {
+      const qRaw = document.getElementById("searchInput").value.trim();
+      const qUpper = qRaw.toUpperCase();
+      const qNorm = normalizeCode(qRaw);
+      const matches = [];
+
+      for (let i = 0; i < RAW_DATA.length; i++) {
+        const [pn, desc, cat, mrp, stk, origBin] = RAW_DATA[i];
+        const curBin = getCurrentBin(i);
+        const isEdited = String(i) in binEdits;
+
+        if (currentFilter === "EDITED" && !isEdited) continue;
+        if (currentFilter === "NOBIN" && String(curBin).toUpperCase() !== "NOBIN") continue;
+        if (currentFilter === "FA01A01" && String(curBin).toUpperCase() !== "FA01A01") continue;
+        if (currentFilter === "CAT_M" && String(cat).toUpperCase() !== "M") continue;
+        if (currentFilter === "CAT_AA" && String(cat).toUpperCase() !== "AA") continue;
+
+        if (qRaw) {
+          const hit =
+            String(pn).toUpperCase().includes(qUpper) ||
+            (qNorm && normalizeCode(pn).includes(qNorm)) ||
+            String(curBin).toUpperCase().includes(qUpper) ||
+            String(origBin).toUpperCase().includes(qUpper) ||
+            String(desc).toUpperCase().includes(qUpper);
+          if (!hit) continue;
+        }
+        matches.push(i);
+      }
+      return matches;
+    }
+
+    function formatNum(n) {
+      const num = Number(n) || 0;
+      return Number.isInteger(num) ? num.toLocaleString("en-IN") : num.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    function renderList() {
+      updateMetaAndCounters();
+      const indices = getFilteredIndices();
+      const wrap = document.getElementById("listWrap");
+      const slice = indices.slice(0, displayLimit);
+
+      document.getElementById("resultCount").textContent =
+        `Showing ${slice.length.toLocaleString("en-IN")} of ${indices.length.toLocaleString("en-IN")} parts`;
+
+      if (slice.length === 0) {
+        wrap.innerHTML = `<div class="item-card" style="text-align:center;color:#64748b;font-size:13px;">No matching parts found.</div>`;
+        return;
+      }
+
+      let html = "";
+      for (const idx of slice) {
+        const [pn, desc, cat, mrp, stk, origBin] = RAW_DATA[idx];
+        const curBin = getCurrentBin(idx);
+        const isEdited = String(idx) in binEdits;
+
+        html += `
+          <div class="item-card ${isEdited ? "is-edited" : ""}" onclick="openEdit(${idx})">
+            <div class="hero-row">
+              <div class="part-num">${pn}</div>
+              <div>
+                <div class="bin-box ${isEdited ? "edited" : ""}">${curBin || "NOBIN"}</div>
+                ${isEdited ? `<div class="old-bin-tag">Old: ${origBin}</div>` : ""}
+              </div>
+            </div>
+            <div class="sub-details">
+              <div class="part-desc">${desc}</div>
+              <span class="mini-stat">Stk: <strong>${formatNum(stk)}</strong></span>
+              <span class="mini-stat">MRP: <strong>₹${formatNum(mrp)}</strong></span>
+              <span class="mini-stat">Cat: <strong>${cat}</strong></span>
+              <span class="edit-hint">✎ Edit Bin</span>
+            </div>
+          </div>
+        `;
+      }
+
+      if (indices.length > displayLimit) {
+        html += `<button class="load-more" onclick="loadMore()">Load More (${(indices.length - displayLimit).toLocaleString("en-IN")} remaining)</button>`;
+      }
+      wrap.innerHTML = html;
+    }
+
+    function loadMore() {
+      displayLimit += 80;
+      renderList();
+    }
+
+    function openEdit(idx) {
+      activeIdx = idx;
+      const [pn, desc, cat, mrp, stk, origBin] = RAW_DATA[idx];
+      const curBin = getCurrentBin(idx);
+
+      document.getElementById("ePartNum").textContent = pn;
+      document.getElementById("eDesc").textContent = desc;
+      document.getElementById("eStock").textContent = formatNum(stk);
+      document.getElementById("eMrp").textContent = "₹" + formatNum(mrp);
+      document.getElementById("eOldBin").textContent = origBin;
+
+      const inp = document.getElementById("newBinInput");
+      inp.value = curBin;
+      document.getElementById("editSheet").style.display = "flex";
+      setTimeout(() => { inp.focus(); inp.select(); }, 120);
+    }
+
+    function closeEdit() {
+      document.getElementById("editSheet").style.display = "none";
+      activeIdx = null;
+    }
+
+    function saveBinEdit() {
+      if (activeIdx === null) return;
+      const rawNew = document.getElementById("newBinInput").value.trim().toUpperCase();
+      if (!rawNew) {
+        showToast("Please enter a bin location");
+        return;
+      }
+      const origBin = String(RAW_DATA[activeIdx][5]).trim().toUpperCase();
+      const key = String(activeIdx);
+
+      if (rawNew === origBin) {
+        delete binEdits[key];
+        showToast("Same as old bin — removed from edits");
+      } else {
+        binEdits[key] = {
+          newBin: rawNew,
+          oldBin: RAW_DATA[activeIdx][5],
+          updatedAt: new Date().toLocaleString("en-IN")
+        };
+        playTone("save");
+        showToast(`Bin updated: ${RAW_DATA[activeIdx][0]} → ${rawNew}`);
+      }
+
+      localStorage.setItem(EDITS_KEY, JSON.stringify(binEdits));
+      renderList();
+      closeEdit();
+    }
+
+    function revertBinEdit() {
+      if (activeIdx === null) return;
+      const key = String(activeIdx);
+      if (key in binEdits) {
+        delete binEdits[key];
+        localStorage.setItem(EDITS_KEY, JSON.stringify(binEdits));
+        showToast("Bin reverted to original");
+        renderList();
+      }
+      closeEdit();
+    }
+
+    function getEditedRowsArray() {
+      const rows = [];
+      for (const key of Object.keys(binEdits)) {
+        const idx = Number(key);
+        if (!RAW_DATA[idx]) continue;
+        const [pn, desc, cat, mrp, stk, origBin] = RAW_DATA[idx];
+        const e = binEdits[key];
+        rows.push({
+          "Part Num": pn,
+          "Part Description": desc,
+          "Category": cat,
+          "MRP": mrp,
+          "Current Stock": stk,
+          "Old Bin Location": origBin,
+          "New Bin Location": e.newBin,
+          "Updated Time": e.updatedAt
+        });
+      }
+      return rows;
+    }
+
+    function downloadExcelOrCsv(rows, filename) {
+      if (window.XLSX && XLSX.utils) {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Edited_Bins");
+        XLSX.writeFile(wb, filename + ".xlsx");
+        return filename + ".xlsx";
+      }
+      const headers = Object.keys(rows[0]);
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [headers.join(",")];
+      for (const r of rows) lines.push(headers.map(h => esc(r[h])).join(","));
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename + ".csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      return filename + ".csv";
+    }
+
+    function exportEditedExcel(silentIfEmpty) {
+      const rows = getEditedRowsArray();
+      if (rows.length === 0) {
+        if (!silentIfEmpty) showToast("No bin edits yet. Edit a bin first.");
+        return null;
+      }
+      const stamp = new Date().toISOString().slice(0, 10);
+      const savedName = downloadExcelOrCsv(rows, `Bin_Location_Updates_${stamp}`);
+      showToast(`Downloaded ${savedName} (${rows.length} parts)`);
+      return { rows, savedName };
+    }
+
+    function sendEditedBinsMail() {
+      const res = exportEditedExcel(false);
+      if (!res) return;
+      const { rows, savedName } = res;
+
+      const summaryLines = rows.slice(0, 25).map((r, i) =>
+        `${i + 1}. ${r["Part Num"]} | Old: ${r["Old Bin Location"]} -> New: ${r["New Bin Location"]} | Stk: ${r["Current Stock"]}`
+      );
+      if (rows.length > 25) {
+        summaryLines.push(`...and ${rows.length - 25} more items in the attached file.`);
+      }
+
+      const subject = encodeURIComponent(`Maruti Spares Bin Location Updates (${rows.length} Parts)`);
+      const body = encodeURIComponent(
+        `Hi Team,\n\nPlease find the updated Bin Location details (${rows.length} edited parts).\n\n` +
+        `Note: Please attach the downloaded file (${savedName}) before sending.\n\n` +
+        summaryLines.join("\n") +
+        `\n\nRegards,\nKhivraj Maruti Spares`
+      );
+
+      setTimeout(() => {
+        window.location.href = `mailto:${TARGET_EMAIL}?subject=${subject}&body=${body}`;
+      }, 450);
+    }
+
+    function handleScannedCode(decodedText) {
+      const cleaned = String(decodedText || "").trim();
+      if (!cleaned) return;
+      closeScanner();
+      const inp = document.getElementById("searchInput");
+      inp.value = cleaned;
+      document.getElementById("clearBtn").style.display = "block";
+      displayLimit = 60;
+      renderList();
+
+      const normTarget = normalizeCode(cleaned);
+      const exactIdx = RAW_DATA.findIndex(r => normalizeCode(r[0]) === normTarget);
+      if (exactIdx !== -1) {
+        playTone("found");
+        openEdit(exactIdx);
+      } else {
+        playTone("missing");
+      }
+    }
+
+    function openScanner() {
+      document.getElementById("scannerModal").style.display = "flex";
+      if (!window.Html5Qrcode) {
+        showToast("Scanner needs internet or type in search bar");
+        return;
+      }
+      html5Qr = new Html5Qrcode("reader");
+      html5Qr.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 140 } },
+        txt => handleScannedCode(txt),
+        err => {}
+      ).catch(() => {
+        showToast("Camera unavailable — type part # in search");
+      });
+    }
+
+    function closeScanner() {
+      document.getElementById("scannerModal").style.display = "none";
+      if (html5Qr) {
+        html5Qr.stop().then(() => { html5Qr.clear(); html5Qr = null; }).catch(() => {});
+      }
+    }
+
+    renderList();
+  </script>
+</body>
+</html>
