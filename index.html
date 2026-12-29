@@ -3,942 +3,640 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Khivraj Maruti Spares — Stock & Bin Editor</title>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f295c" />
+  <title>Maruti Suzuki Spares Receiving Scan</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
       --card: #ffffff;
       --ink: #0f172a;
-      --muted: #64748b;
-      --primary: #1d4ed8;
-      --primary-dark: #1e3a8a;
-      --bin-bg: #fef3c7;
-      --bin-ink: #78350f;
-      --bin-border: #f59e0b;
-      --border: #e2e8f0;
+      --muted: #475569;
+      --primary: #0f295c;
+      --primary-2: #1d4ed8;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --err-bg: #fee2e2;
+      --err-ink: #991b1b;
+      --border: #cbd5e1;
       --radius: 14px;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--ink);
-      padding-bottom: 96px;
+      padding-bottom: 48px;
     }
     header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+      padding: 16px;
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
-      color: #fff;
-      padding: 12px 14px;
-      box-shadow: 0 4px 14px rgba(15,23,42,0.18);
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
     }
-    .hdr-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .hdr-title { font-size: 16px; font-weight: 800; }
-    .hdr-sub { font-size: 11px; opacity: 0.9; margin-top: 2px; }
-    .hdr-actions { display: flex; gap: 6px; align-items: center; }
-    .btn-icon {
-      background: rgba(255,255,255,0.16);
-      border: 1px solid rgba(255,255,255,0.28);
-      color: #fff;
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 12px;
+    header h1 {
+      margin: 0;
+      font-size: 18px;
       font-weight: 700;
-      cursor: pointer;
     }
-    .btn-icon.active { background: #22c55e; border-color: #22c55e; color: #052e16; }
-
-    .search-box { margin-top: 10px; display: flex; gap: 8px; }
-    .search-wrap { position: relative; flex: 1; }
-    .search-input {
-      width: 100%;
-      padding: 12px 36px 12px 12px;
-      border-radius: 11px;
-      border: none;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink);
-      background: #fff;
-      outline: none;
-    }
-    .clear-btn {
-      position: absolute;
-      right: 6px;
-      top: 50%;
-      transform: translateY(-50%);
-      border: none;
-      background: #e2e8f0;
-      color: #334155;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-    }
-    .scan-btn {
-      background: #f59e0b;
-      color: #111827;
-      border: none;
-      border-radius: 11px;
-      padding: 0 14px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .upload-strip {
-      margin: 10px 12px 2px;
-      background: #fff;
-      border: 1px dashed #94a3b8;
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .upload-info { font-size: 12px; color: #334155; font-weight: 600; }
-    .upload-btn {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 9px;
-      padding: 8px 12px;
+    header p {
+      margin: 4px 0 0;
       font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
+      opacity: 0.9;
     }
-
-    .filters {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 10px 14px 4px;
-      scrollbar-width: none;
+    .container {
+      max-width: 920px;
+      margin: 14px auto;
+      padding: 0 12px;
+      display: grid;
+      gap: 12px;
     }
-    .filters::-webkit-scrollbar { display: none; }
-    .chip {
-      background: #fff;
-      border: 1px solid var(--border);
-      color: var(--ink);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .chip.edited-chip { border-color: #16a34a; color: #166534; }
-    .chip.edited-chip.active { background: #16a34a; color: #fff; }
-
-    .stats-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 16px;
-      font-size: 12px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .list-wrap {
-      padding: 4px 12px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .item-card {
+    .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px 13px;
-      box-shadow: 0 1px 4px rgba(15,23,42,0.06);
-      cursor: pointer;
-    }
-    .item-card.is-edited {
-      border: 2px solid #16a34a;
-      background: #f0fdf4;
-    }
-    .hero-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .part-num {
-      font-size: 18px;
-      font-weight: 900;
-      color: var(--primary-dark);
-      word-break: break-word;
-      line-height: 1.2;
-    }
-    .bin-box {
-      background: var(--bin-bg);
-      color: var(--bin-ink);
-      border: 2px solid var(--bin-border);
-      padding: 5px 10px;
-      border-radius: 10px;
-      font-size: 17px;
-      font-weight: 900;
-      white-space: nowrap;
-      text-align: center;
-    }
-    .bin-box.edited {
-      background: #dcfce7;
-      color: #14532d;
-      border-color: #16a34a;
-    }
-    .old-bin-tag {
-      font-size: 10px;
-      font-weight: 700;
-      color: #b45309;
-      text-align: right;
-      margin-top: 2px;
-    }
-    .sub-details {
-      margin-top: 6px;
-      font-size: 11px;
-      color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 10px;
-    }
-    .part-desc {
-      font-size: 11px;
-      color: #475569;
-      width: 100%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .mini-stat { font-size: 11px; color: #475569; font-weight: 600; }
-    .mini-stat strong { color: #0f172a; }
-    .edit-hint { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--primary); }
-
-    #scannerModal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(2,6,23,0.88);
-      flex-direction: column;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-box {
-      background: #fff;
-      border-radius: 16px;
       padding: 14px;
-      max-width: 480px;
-      width: 100%;
-      margin: 0 auto;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
     }
-    #reader { width: 100%; border-radius: 10px; overflow: hidden; }
-
-    #editSheet {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(2,6,23,0.58);
-      align-items: flex-end;
-    }
-    .sheet {
-      background: #fff;
-      width: 100%;
-      max-width: 640px;
-      margin: 0 auto;
-      border-radius: 20px 20px 0 0;
-      padding: 18px 16px 26px;
-      max-height: 88vh;
-      overflow-y: auto;
-    }
-    .sheet-part { font-size: 21px; font-weight: 900; color: var(--primary-dark); }
-    .sheet-desc { font-size: 12px; color: #475569; margin-top: 3px; }
-    .mini-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .mini-card {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px;
-      text-align: center;
-    }
-    .mini-lbl { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
-    .mini-val { font-size: 13px; color: #0f172a; font-weight: 800; margin-top: 2px; }
-
-    .bin-edit-panel {
-      margin-top: 14px;
-      background: #fffbeb;
-      border: 2px solid #f59e0b;
-      border-radius: 14px;
-      padding: 12px;
-    }
-    .bin-edit-label { font-size: 12px; font-weight: 800; color: #92400e; text-transform: uppercase; }
-    .bin-input {
-      width: 100%;
-      margin-top: 6px;
-      padding: 12px;
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      border: 2px solid #d97706;
-      border-radius: 10px;
-      background: #fff;
-      color: #0f172a;
-      outline: none;
-    }
-    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
-    .btn {
-      flex: 1;
-      padding: 12px 10px;
-      border-radius: 10px;
-      border: none;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .btn-save { background: #16a34a; color: #fff; }
-    .btn-reset { background: #fee2e2; color: #991b1b; flex: 0.7; }
-    .btn-cancel { background: #e2e8f0; color: #0f172a; flex: 0.7; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-mail { background: #0f766e; color: #fff; }
-
-    .bottom-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #fff;
-      border-top: 1px solid var(--border);
-      padding: 8px 10px 10px;
-      display: flex;
-      gap: 8px;
-      z-index: 40;
-      box-shadow: 0 -2px 12px rgba(15,23,42,0.08);
-    }
-    .badge-cnt {
-      background: #fde047;
-      color: #0f172a;
-      padding: 1px 6px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 900;
-      margin-left: 4px;
-    }
-    .load-more {
-      width: 100%;
-      padding: 12px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--primary);
-      cursor: pointer;
-      margin-top: 4px;
     }
-    .toast {
-      display: none;
-      position: fixed;
-      top: 76px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0f172a;
-      color: #fff;
-      padding: 9px 16px;
-      border-radius: 999px;
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+    }
+    label {
+      display: block;
       font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus, select:focus {
+      outline: 2px solid var(--primary-2);
+      border-color: var(--primary-2);
+    }
+    button {
+      cursor: pointer;
       font-weight: 700;
-      z-index: 80;
+      border: none;
+      background: var(--primary-2);
+      color: #fff;
+      transition: opacity 0.15s ease;
+    }
+    button:active { opacity: 0.85; }
+    button.secondary { background: #334155; }
+    button.success { background: #15803d; }
+    button.warn { background: #b45309; }
+    button.danger { background: #b91c1c; }
+    button.outline {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-row button { flex: 1 1 140px; }
+    #reader {
+      width: 100%;
+      max-width: 440px;
+      margin: 10px auto 0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .alert-box {
+      border-radius: 12px;
+      padding: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      margin-top: 10px;
+      display: none;
+    }
+    .alert-ok { background: var(--ok-bg); color: var(--ok-ink); display: block; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn-ink); display: block; }
+    .alert-err { background: var(--err-bg); color: var(--err-ink); display: block; }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-num { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 6px;
+      text-align: left;
       white-space: nowrap;
     }
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .badge-err { background: var(--err-bg); color: var(--err-ink); }
+    .small-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
 <body>
   <header>
-    <div class="hdr-top">
-      <div>
-        <div class="hdr-title">Khivraj Maruti Spares — Bin Editor</div>
-        <div id="hdrMeta" class="hdr-sub">Upload CSV / XLSX stock file to load full catalog</div>
-      </div>
-      <div class="hdr-actions">
-        <button id="soundToggle" class="btn-icon active" onclick="toggleSound()">🔊 ON</button>
-        <button class="btn-icon" onclick="exportEditedExcel(false)">⬇ XL</button>
-      </div>
-    </div>
-    <div class="search-box">
-      <div class="search-wrap">
-        <input id="searchInput" class="search-input" type="search" placeholder="Search Part # or Bin Location..." oninput="onSearchInput()" />
-        <button id="clearBtn" class="clear-btn" onclick="clearSearch()">✕</button>
-      </div>
-      <button class="scan-btn" onclick="openScanner()">📷 Scan</button>
-    </div>
+    <h1>Maruti Suzuki Spares Receiving Scan</h1>
+    <p>Khivraj Motors • Box/Part Barcode Receiving, Branch Urgent Alerts & Discrepancy Export</p>
   </header>
 
-  <div class="upload-strip">
-    <div id="fileStatus" class="upload-info">Select stock CSV / XLSX (e.g. stk on 26-12-2026.csv)</div>
-    <input id="stockFileInput" type="file" accept=".csv,.xlsx,.xls" style="display:none;" onchange="handleFileUpload(event)" />
-    <button class="upload-btn" onclick="document.getElementById('stockFileInput').click()">📂 Load Stock File</button>
-  </div>
+  <div class="container">
+    <!-- 1. Invoice, Vehicle & Branch Setup -->
+    <div class="card">
+      <h2>1. Receiving Trip / Invoice Details</h2>
+      <div class="grid-2">
+        <div>
+          <label for="invoiceNo">Invoice / Challan No</label>
+          <input id="invoiceNo" type="text" placeholder="e.g. INV-2026-001" />
+        </div>
+        <div>
+          <label for="vehicleNo">Vehicle No</label>
+          <input id="vehicleNo" type="text" placeholder="e.g. TN01AB1234" oninput="this.value = this.value.toUpperCase()" />
+        </div>
+        <div>
+          <label for="urgentBranch">Urgent Branch Flag</label>
+          <select id="urgentBranch">
+            <option value="">None (Normal Stock)</option>
+            <option value="Nexa">Nexa</option>
+            <option value="Guindy Service">Guindy Service</option>
+            <option value="Guindy Body Shop">Guindy Body Shop</option>
+            <option value="OMR">OMR</option>
+            <option value="MTRD">MTRD</option>
+            <option value="TIR">TIR</option>
+            <option value="MAM">MAM</option>
+          </select>
+        </div>
+        <div>
+          <label for="soundToggle">Audio Alert</label>
+          <select id="soundToggle">
+            <option value="on">Sound ON (Beep Alerts)</option>
+            <option value="off">Sound OFF</option>
+          </select>
+        </div>
+      </div>
+    </div>
 
-  <div class="filters">
-    <button id="chipAll" class="chip active" data-f="ALL" onclick="setFilter('ALL', this)">All</button>
-    <button class="chip edited-chip" data-f="EDITED" onclick="setFilter('EDITED', this)">Bin Edited (<span id="chipEditedCount">0</span>)</button>
-    <button class="chip" data-f="NOBIN" onclick="setFilter('NOBIN', this)">NOBIN</button>
-    <button class="chip" data-f="FA01A01" onclick="setFilter('FA01A01', this)">FA01A01</button>
-    <button class="chip" data-f="CAT_M" onclick="setFilter('CAT_M', this)">Cat: M</button>
-    <button class="chip" data-f="CAT_AA" onclick="setFilter('CAT_AA', this)">Cat: AA</button>
-  </div>
+    <!-- 2. Expected Manifest / Excel Upload -->
+    <div class="card">
+      <h2>2. Load Expected Manifest (Optional .xlsx / .csv)</h2>
+      <div class="grid-2">
+        <div>
+          <label for="manifestFile">Upload Manifest File</label>
+          <input id="manifestFile" type="file" accept=".xlsx,.xls,.csv" />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="button" class="outline" onclick="clearManifest()">Clear Manifest</button>
+        </div>
+      </div>
+      <div class="small-note" id="manifestStatus">No manifest loaded. Scanning will log received barcodes directly.</div>
+    </div>
 
-  <div class="stats-bar">
-    <span id="resultCount">Ready</span>
-    <span id="editedStatus">Edited Bins: 0</span>
-  </div>
-
-  <div id="listWrap" class="list-wrap"></div>
-  <div id="toast" class="toast"></div>
-
-  <div id="scannerModal">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>Scan Part Barcode</strong>
-        <button class="btn btn-cancel" style="flex:0;padding:6px 12px;" onclick="closeScanner()">Close</button>
+    <!-- 3. Barcode Scan & Manual Entry -->
+    <div class="card">
+      <h2>3. Scan or Enter Barcode</h2>
+      <div class="grid-2">
+        <div>
+          <label for="barcodeInput">Part / Box Barcode</label>
+          <input id="barcodeInput" type="text" placeholder="Scan or type part/box code & press Enter" onkeydown="handleScanKey(event)" />
+        </div>
+        <div>
+          <label for="qtyInput">Quantity</label>
+          <input id="qtyInput" type="number" min="1" value="1" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="success" onclick="recordScan()">Add / Scan Item</button>
+        <button type="button" onclick="startCamera()">Start Camera Scanner</button>
+        <button type="button" class="secondary" onclick="stopCamera()">Stop Camera</button>
       </div>
       <div id="reader"></div>
-      <div style="font-size:12px;color:#64748b;margin-top:8px;">Scan barcode or type part number in search bar.</div>
+      <div id="scanAlert" class="alert-box"></div>
     </div>
-  </div>
 
-  <div id="editSheet" onclick="if(event.target===this) closeEdit()">
-    <div class="sheet">
-      <div id="ePartNum" class="sheet-part"></div>
-      <div id="eDesc" class="sheet-desc"></div>
-      <div class="mini-grid">
-        <div class="mini-card">
-          <div class="mini-lbl">Current Stock</div>
-          <div id="eStock" class="mini-val"></div>
+    <!-- 4. Summary Stats -->
+    <div class="card">
+      <h2>4. Receiving Summary</h2>
+      <div class="grid-4">
+        <div class="stat-box">
+          <div class="stat-num" id="statLines">0</div>
+          <div class="stat-lbl">Scanned Lines</div>
         </div>
-        <div class="mini-card">
-          <div class="mini-lbl">MRP (₹)</div>
-          <div id="eMrp" class="mini-val"></div>
+        <div class="stat-box">
+          <div class="stat-num" id="statQty">0</div>
+          <div class="stat-lbl">Total Qty</div>
         </div>
-        <div class="mini-card">
-          <div class="mini-lbl">Old Bin</div>
-          <div id="eOldBin" class="mini-val" style="color:#b45309;"></div>
+        <div class="stat-box">
+          <div class="stat-num" id="statDup">0</div>
+          <div class="stat-lbl">Duplicate / Excess</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statUrgent">0</div>
+          <div class="stat-lbl">Urgent Branch</div>
         </div>
       </div>
-      <div class="bin-edit-panel">
-        <div class="bin-edit-label">Edit New Bin Location</div>
-        <input id="newBinInput" class="bin-input" type="text" placeholder="Enter new bin (e.g. GA11J09)" autocomplete="off" />
-        <div class="btn-row">
-          <button class="btn btn-save" onclick="saveBinEdit()">Save Bin</button>
-          <button class="btn btn-reset" onclick="revertBinEdit()">Undo</button>
-          <button class="btn btn-cancel" onclick="closeEdit()">Close</button>
-        </div>
+      <div class="btn-row">
+        <button type="button" class="success" onclick="exportExcel()">Export Excel (.xlsx)</button>
+        <button type="button" class="warn" onclick="emailDiscrepancy()">Email Discrepancy Report</button>
+        <button type="button" class="danger" onclick="clearSession()">Reset Scanned List</button>
       </div>
     </div>
-  </div>
 
-  <div class="bottom-bar">
-    <button class="btn btn-primary" onclick="exportEditedExcel(false)">📥 Download XL</button>
-    <button class="btn btn-mail" onclick="sendEditedBinsMail()">✉ Mail Edited <span id="btnBadge" class="badge-cnt">0</span></button>
+    <!-- 5. Scanned Items Table -->
+    <div class="card">
+      <h2>5. Scanned Items Log</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Time</th>
+              <th>Barcode / Part</th>
+              <th>Qty</th>
+              <th>Expected</th>
+              <th>Status</th>
+              <th>Urgent Branch</th>
+              <th>Vehicle</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <script>
-    const EDITS_KEY = "khivraj_bin_edits_v7";
-    const CATALOG_KEY = "khivraj_stock_catalog_v7";
-    const TARGET_EMAIL = "sparesgdy@khivrajmotors.com";
+    const STORAGE_KEY = "maruti_spares_receiving_v1";
+    let expectedMap = {}; // barcode -> expected qty
+    let records = [];
+    let html5QrCode = null;
 
-    // [PartNum, Description, Category, MRP, CurrentStock, OriginalBin]
-    let RAW_DATA = [
-      ["01421-0816A","BOLTEGR VALVE STUD","M",55,2,"GA11Q06"],
-      ["01421-0820A","BOLT","M",44,8,"GA11J09"],
-      ["09250M15022","CAPDASH UPPER X MBR","M",6,2,"NOBIN"],
-      ["01421M0860A","BOLT INTK MANF TO HEAD STUD","M",9,50,"FA01A01"]
-    ];
-
-    let soundEnabled = true;
-    let currentFilter = "ALL";
-    let displayLimit = 60;
-    let activeIdx = null;
-    let html5Qr = null;
-    let audioCtx = null;
-    let binEdits = {};
-
-    try {
-      const savedEdits = localStorage.getItem(EDITS_KEY);
-      if (savedEdits) binEdits = JSON.parse(savedEdits);
-    } catch (e) {}
-
-    try {
-      const savedCat = localStorage.getItem(CATALOG_KEY);
-      if (savedCat) {
-        const parsed = JSON.parse(savedCat);
-        if (Array.isArray(parsed) && parsed.length > 0) RAW_DATA = parsed;
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          records = Array.isArray(parsed.records) ? parsed.records : [];
+          expectedMap = parsed.expectedMap && typeof parsed.expectedMap === "object" ? parsed.expectedMap : {};
+          if (parsed.invoiceNo) document.getElementById("invoiceNo").value = parsed.invoiceNo;
+          if (parsed.vehicleNo) document.getElementById("vehicleNo").value = parsed.vehicleNo;
+        }
+      } catch (e) {
+        console.error("Load error:", e);
       }
-    } catch (e) {}
+      updateManifestStatus();
+      renderAll();
+    }
 
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.style.display = "block";
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+    function saveState() {
+      const payload = {
+        invoiceNo: document.getElementById("invoiceNo").value.trim(),
+        vehicleNo: document.getElementById("vehicleNo").value.trim(),
+        records,
+        expectedMap
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     }
 
     function playTone(type) {
-      if (!soundEnabled) return;
+      if (document.getElementById("soundToggle").value !== "on") return;
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        if (type === "found" || type === "save") {
-          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+        gain.connect(ctx.destination);
+
+        if (type === "ok") {
+          osc.frequency.value = 880;
+          gain.gain.value = 0.12;
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.11);
+          osc.stop(ctx.currentTime + 0.12);
+        } else if (type === "warn") {
+          osc.frequency.value = 520;
+          gain.gain.value = 0.18;
+          osc.start();
+          osc.stop(ctx.currentTime + 0.25);
         } else {
-          osc.frequency.setValueAtTime(260, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+          osc.type = "sawtooth";
+          osc.frequency.value = 240;
+          gain.gain.value = 0.2;
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.22);
+          osc.stop(ctx.currentTime + 0.4);
         }
       } catch (e) {}
     }
 
-    function toggleSound() {
-      soundEnabled = !soundEnabled;
-      const btn = document.getElementById("soundToggle");
-      btn.textContent = soundEnabled ? "🔊 ON" : "🔇 OFF";
-      btn.classList.toggle("active", soundEnabled);
+    function showAlert(msg, kind = "ok") {
+      const box = document.getElementById("scanAlert");
+      box.className = "alert-box " + (kind === "ok" ? "alert-ok" : kind === "warn" ? "alert-warn" : "alert-err");
+      box.textContent = msg;
     }
 
-    function normalizeCode(str) {
-      return String(str || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    }
-
-    function getCurrentBin(idx) {
-      const edit = binEdits[String(idx)];
-      return edit ? edit.newBin : RAW_DATA[idx][5];
-    }
-
-    function updateMetaAndCounters() {
-      const total = RAW_DATA.length;
-      const count = Object.keys(binEdits).length;
-      document.getElementById("hdrMeta").textContent = `${total.toLocaleString("en-IN")} Parts • Edit & Mail (.xlsx)`;
-      document.getElementById("chipAll").textContent = `All (${total.toLocaleString("en-IN")})`;
-      document.getElementById("chipEditedCount").textContent = count;
-      document.getElementById("editedStatus").textContent = `Edited Bins: ${count}`;
-      document.getElementById("btnBadge").textContent = count;
-    }
-
-    function pickField(obj, keys) {
-      const objKeys = Object.keys(obj || {});
-      for (const k of keys) {
-        if (k in obj && String(obj[k]).trim() !== "") return obj[k];
-        const found = objKeys.find(ok => ok.trim().toLowerCase() === k.trim().toLowerCase());
-        if (found !== undefined && String(obj[found]).trim() !== "") return obj[found];
-      }
-      return "";
-    }
-
-    function normalizeRowsFromObjects(rows, sheet) {
-      const out = [];
-      for (const r of rows) {
-        const pn = String(pickField(r, ["Part Num", "PartNum", "Part No", "Part Number", "part_num", "Item Code", "Material"])).trim();
-        if (!pn) continue;
-        const desc = String(pickField(r, ["Part Description", "Description", "Desc", "Item Description", "Part Name"])).trim();
-        const cat = String(pickField(r, ["Category", "Cat"]) || "M").trim().toUpperCase();
-        const mrpRaw = String(pickField(r, ["MRP", "Mrp", "Rate", "Price"])).replace(/[,₹\s]/g, "");
-        const stkRaw = String(pickField(r, ["Current Stock", "Stock", "Stk", "Qty", "Quantity"])).replace(/[, \s]/g, "");
-        const bin = String(pickField(r, ["Bin Location", "Bin", "Bin Loc", "OriginalBin", "Location"]) || "NOBIN").trim() || "NOBIN";
-        out.push([pn, desc, cat, Number(mrpRaw) || 0, Number(stkRaw) || 0, bin]);
-      }
-      if (out.length > 0) return out;
-
-      // Fallback: positional columns (A=Part, B=Desc, C=Cat, D=MRP, E=Stock, F=Bin)
-      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-      for (let i = 0; i < matrix.length; i++) {
-        const row = matrix[i];
-        if (!row || !row.length) continue;
-        const pn = String(row[0] ?? "").trim();
-        if (!pn || /^(part\s*num|part\s*no|part\s*number|item\s*code)$/i.test(pn)) continue;
-        const desc = String(row[1] ?? "").trim();
-        const cat = String(row[2] ?? "M").trim().toUpperCase() || "M";
-        const mrp = Number(String(row[3] ?? "0").replace(/[,₹\s]/g, "")) || 0;
-        const stk = Number(String(row[4] ?? "0").replace(/[, \s]/g, "")) || 0;
-        const bin = String(row[5] ?? "NOBIN").trim() || "NOBIN";
-        out.push([pn, desc, cat, mrp, stk, bin]);
-      }
-      return out;
-    }
-
-    function handleFileUpload(ev) {
-      const inputEl = ev.target;
-      const file = inputEl.files && inputEl.files[0];
+    document.getElementById("manifestFile").addEventListener("change", function (e) {
+      const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          if (!window.XLSX) {
-            showToast("SheetJS library not loaded");
-            return;
+      reader.onload = function (evt) {
+        const data = new Uint8Array(evt.target.result);
+        const wb = XLSX.read(data, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+        const nextMap = {};
+        rows.forEach((r) => {
+          const code = String(r.PartNo || r.Part || r.Barcode || r.Code || Object.values(r)[0] || "").trim().toUpperCase();
+          const qtyVal = Number(r.Qty || r.Quantity || r.ExpectedQty || Object.values(r)[1] || 1);
+          if (code) {
+            nextMap[code] = (nextMap[code] || 0) + (isNaN(qtyVal) || qtyVal <= 0 ? 1 : qtyVal);
           }
-          const data = new Uint8Array(e.target.result);
-          const wb = XLSX.read(data, { type: "array", raw: false });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
-          const parsed = normalizeRowsFromObjects(rows, sheet);
-          if (!parsed.length) {
-            playTone("missing");
-            showToast("No valid part rows found in " + file.name);
-            document.getElementById("fileStatus").textContent = `Failed: ${file.name} (check Part Num column)`;
-            return;
-          }
-          RAW_DATA = parsed;
-          binEdits = {};
-          localStorage.removeItem(EDITS_KEY);
-          try {
-            localStorage.setItem(CATALOG_KEY, JSON.stringify(RAW_DATA));
-          } catch (err) {
-            showToast("Loaded in memory (storage full for cache)");
-          }
-          document.getElementById("fileStatus").textContent = `Loaded: ${file.name} (${parsed.length.toLocaleString("en-IN")} parts)`;
-          displayLimit = 60;
-          renderList();
-          playTone("found");
-          showToast(`Loaded ${parsed.length.toLocaleString("en-IN")} parts`);
-        } catch (err) {
-          playTone("missing");
-          showToast("Error reading stock file");
-        } finally {
-          inputEl.value = "";
-        }
+        });
+        expectedMap = nextMap;
+        saveState();
+        updateManifestStatus();
+        renderAll();
       };
       reader.readAsArrayBuffer(file);
+    });
+
+    function updateManifestStatus() {
+      const keys = Object.keys(expectedMap);
+      document.getElementById("manifestStatus").textContent = keys.length
+        ? `Manifest loaded: ${keys.length} expected part codes.`
+        : "No manifest loaded. Scanning will log received barcodes directly.";
     }
 
-    function onSearchInput() {
-      const val = document.getElementById("searchInput").value;
-      document.getElementById("clearBtn").style.display = val ? "block" : "none";
-      displayLimit = 60;
-      renderList();
+    function clearManifest() {
+      expectedMap = {};
+      document.getElementById("manifestFile").value = "";
+      saveState();
+      updateManifestStatus();
+      renderAll();
     }
 
-    function clearSearch() {
-      const inp = document.getElementById("searchInput");
-      inp.value = "";
-      document.getElementById("clearBtn").style.display = "none";
-      displayLimit = 60;
-      renderList();
-      inp.focus();
-    }
-
-    function setFilter(f, el) {
-      currentFilter = f;
-      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-      if (el) el.classList.add("active");
-      displayLimit = 60;
-      renderList();
-    }
-
-    function getFilteredIndices() {
-      const qRaw = document.getElementById("searchInput").value.trim();
-      const qUpper = qRaw.toUpperCase();
-      const qNorm = normalizeCode(qRaw);
-      const matches = [];
-
-      for (let i = 0; i < RAW_DATA.length; i++) {
-        const [pn, desc, cat, mrp, stk, origBin] = RAW_DATA[i];
-        const curBin = getCurrentBin(i);
-        const isEdited = String(i) in binEdits;
-
-        if (currentFilter === "EDITED" && !isEdited) continue;
-        if (currentFilter === "NOBIN" && String(curBin).toUpperCase() !== "NOBIN") continue;
-        if (currentFilter === "FA01A01" && String(curBin).toUpperCase() !== "FA01A01") continue;
-        if (currentFilter === "CAT_M" && String(cat).toUpperCase() !== "M") continue;
-        if (currentFilter === "CAT_AA" && String(cat).toUpperCase() !== "AA") continue;
-
-        if (qRaw) {
-          const hit =
-            String(pn).toUpperCase().includes(qUpper) ||
-            (qNorm && normalizeCode(pn).includes(qNorm)) ||
-            String(curBin).toUpperCase().includes(qUpper) ||
-            String(origBin).toUpperCase().includes(qUpper) ||
-            String(desc).toUpperCase().includes(qUpper);
-          if (!hit) continue;
-        }
-        matches.push(i);
+    function handleScanKey(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        recordScan();
       }
-      return matches;
     }
 
-    function formatNum(n) {
-      const num = Number(n) || 0;
-      return Number.isInteger(num) ? num.toLocaleString("en-IN") : num.toLocaleString("en-IN", { maximumFractionDigits: 2 });
-    }
+    function recordScan(scannedOverride) {
+      const inputEl = document.getElementById("barcodeInput");
+      const qtyEl = document.getElementById("qtyInput");
+      const code = String(scannedOverride !== undefined ? scannedOverride : inputEl.value).trim().toUpperCase();
+      const qty = Math.max(1, parseInt(qtyEl.value, 10) || 1);
+      const vehicle = document.getElementById("vehicleNo").value.trim().toUpperCase();
+      const urgent = document.getElementById("urgentBranch").value;
 
-    function renderList() {
-      updateMetaAndCounters();
-      const indices = getFilteredIndices();
-      const wrap = document.getElementById("listWrap");
-      const slice = indices.slice(0, displayLimit);
-
-      document.getElementById("resultCount").textContent =
-        `Showing ${slice.length.toLocaleString("en-IN")} of ${indices.length.toLocaleString("en-IN")} parts`;
-
-      if (slice.length === 0) {
-        wrap.innerHTML = `<div class="item-card" style="text-align:center;color:#64748b;font-size:13px;">No matching parts found.</div>`;
+      if (!code) {
+        showAlert("Please scan or enter a barcode first.", "err");
+        playTone("err");
         return;
       }
 
-      let html = "";
-      for (const idx of slice) {
-        const [pn, desc, cat, mrp, stk, origBin] = RAW_DATA[idx];
-        const curBin = getCurrentBin(idx);
-        const isEdited = String(idx) in binEdits;
+      const prevTotal = records
+        .filter((r) => r.code === code)
+        .reduce((acc, r) => acc + r.qty, 0);
 
-        html += `
-          <div class="item-card ${isEdited ? "is-edited" : ""}" onclick="openEdit(${idx})">
-            <div class="hero-row">
-              <div class="part-num">${pn}</div>
-              <div>
-                <div class="bin-box ${isEdited ? "edited" : ""}">${curBin || "NOBIN"}</div>
-                ${isEdited ? `<div class="old-bin-tag">Old: ${origBin}</div>` : ""}
-              </div>
-            </div>
-            <div class="sub-details">
-              <div class="part-desc">${desc}</div>
-              <span class="mini-stat">Stk: <strong>${formatNum(stk)}</strong></span>
-              <span class="mini-stat">MRP: <strong>₹${formatNum(mrp)}</strong></span>
-              <span class="mini-stat">Cat: <strong>${cat}</strong></span>
-              <span class="edit-hint">✎ Edit Bin</span>
-            </div>
-          </div>
-        `;
+      const hasExpected = Object.prototype.hasOwnProperty.call(expectedMap, code);
+      const expectedQty = hasExpected ? expectedMap[code] : "-";
+      const newTotal = prevTotal + qty;
+
+      let status = "MATCHED";
+      let alertKind = "ok";
+      let tone = "ok";
+
+      if (hasExpected && newTotal > expectedQty) {
+        status = "EXCESS";
+        alertKind = "err";
+        tone = "err";
+      } else if (prevTotal > 0 && !hasExpected) {
+        status = "DUPLICATE";
+        alertKind = "warn";
+        tone = "warn";
+      } else if (!hasExpected && Object.keys(expectedMap).length > 0) {
+        status = "NOT IN MANIFEST";
+        alertKind = "warn";
+        tone = "warn";
+      } else if (prevTotal > 0 && hasExpected && newTotal <= expectedQty) {
+        status = "PARTIAL / REPEAT";
+        alertKind = "ok";
+        tone = "ok";
       }
 
-      if (indices.length > displayLimit) {
-        html += `<button class="load-more" onclick="loadMore()">Load More (${(indices.length - displayLimit).toLocaleString("en-IN")} remaining)</button>`;
-      }
-      wrap.innerHTML = html;
-    }
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-    function loadMore() {
-      displayLimit += 80;
-      renderList();
-    }
-
-    function openEdit(idx) {
-      activeIdx = idx;
-      const [pn, desc, cat, mrp, stk, origBin] = RAW_DATA[idx];
-      const curBin = getCurrentBin(idx);
-
-      document.getElementById("ePartNum").textContent = pn;
-      document.getElementById("eDesc").textContent = desc;
-      document.getElementById("eStock").textContent = formatNum(stk);
-      document.getElementById("eMrp").textContent = "₹" + formatNum(mrp);
-      document.getElementById("eOldBin").textContent = origBin;
-
-      const inp = document.getElementById("newBinInput");
-      inp.value = curBin;
-      document.getElementById("editSheet").style.display = "flex";
-      setTimeout(() => { inp.focus(); inp.select(); }, 120);
-    }
-
-    function closeEdit() {
-      document.getElementById("editSheet").style.display = "none";
-      activeIdx = null;
-    }
-
-    function saveBinEdit() {
-      if (activeIdx === null) return;
-      const rawNew = document.getElementById("newBinInput").value.trim().toUpperCase();
-      if (!rawNew) {
-        showToast("Please enter a bin location");
-        return;
-      }
-      const origBin = String(RAW_DATA[activeIdx][5]).trim().toUpperCase();
-      const key = String(activeIdx);
-
-      if (rawNew === origBin) {
-        delete binEdits[key];
-        showToast("Same as old bin — removed from edits");
-      } else {
-        binEdits[key] = {
-          newBin: rawNew,
-          oldBin: RAW_DATA[activeIdx][5],
-          updatedAt: new Date().toLocaleString("en-IN")
-        };
-        playTone("save");
-        showToast(`Bin updated: ${RAW_DATA[activeIdx][0]} → ${rawNew}`);
-      }
-
-      localStorage.setItem(EDITS_KEY, JSON.stringify(binEdits));
-      renderList();
-      closeEdit();
-    }
-
-    function revertBinEdit() {
-      if (activeIdx === null) return;
-      const key = String(activeIdx);
-      if (key in binEdits) {
-        delete binEdits[key];
-        localStorage.setItem(EDITS_KEY, JSON.stringify(binEdits));
-        showToast("Bin reverted to original");
-        renderList();
-      }
-      closeEdit();
-    }
-
-    function getEditedRowsArray() {
-      const rows = [];
-      for (const key of Object.keys(binEdits)) {
-        const idx = Number(key);
-        if (!RAW_DATA[idx]) continue;
-        const [pn, desc, cat, mrp, stk, origBin] = RAW_DATA[idx];
-        const e = binEdits[key];
-        rows.push({
-          "Part Num": pn,
-          "Part Description": desc,
-          "Category": cat,
-          "MRP": mrp,
-          "Current Stock": stk,
-          "Old Bin Location": origBin,
-          "New Bin Location": e.newBin,
-          "Updated Time": e.updatedAt
-        });
-      }
-      return rows;
-    }
-
-    function downloadExcelOrCsv(rows, filename) {
-      if (window.XLSX && XLSX.utils) {
-        const ws = XLSX.utils.json_to_sheet(rows);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Edited_Bins");
-        XLSX.writeFile(wb, filename + ".xlsx");
-        return filename + ".xlsx";
-      }
-      const headers = Object.keys(rows[0]);
-      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const lines = [headers.join(",")];
-      for (const r of rows) lines.push(headers.map(h => esc(r[h])).join(","));
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename + ".csv";
-      a.click();
-      URL.revokeObjectURL(url);
-      return filename + ".csv";
-    }
-
-    function exportEditedExcel(silentIfEmpty) {
-      const rows = getEditedRowsArray();
-      if (rows.length === 0) {
-        if (!silentIfEmpty) showToast("No bin edits yet. Edit a bin first.");
-        return null;
-      }
-      const stamp = new Date().toISOString().slice(0, 10);
-      const savedName = downloadExcelOrCsv(rows, `Bin_Location_Updates_${stamp}`);
-      showToast(`Downloaded ${savedName} (${rows.length} parts)`);
-      return { rows, savedName };
-    }
-
-    function sendEditedBinsMail() {
-      const res = exportEditedExcel(false);
-      if (!res) return;
-      const { rows, savedName } = res;
-
-      const summaryLines = rows.slice(0, 25).map((r, i) =>
-        `${i + 1}. ${r["Part Num"]} | Old: ${r["Old Bin Location"]} -> New: ${r["New Bin Location"]} | Stk: ${r["Current Stock"]}`
-      );
-      if (rows.length > 25) {
-        summaryLines.push(`...and ${rows.length - 25} more items in the attached file.`);
-      }
-
-      const subject = encodeURIComponent(`Maruti Spares Bin Location Updates (${rows.length} Parts)`);
-      const body = encodeURIComponent(
-        `Hi Team,\n\nPlease find the updated Bin Location details (${rows.length} edited parts).\n\n` +
-        `Note: Please attach the downloaded file (${savedName}) before sending.\n\n` +
-        summaryLines.join("\n") +
-        `\n\nRegards,\nKhivraj Maruti Spares`
-      );
-
-      setTimeout(() => {
-        window.location.href = `mailto:${TARGET_EMAIL}?subject=${subject}&body=${body}`;
-      }, 450);
-    }
-
-    function handleScannedCode(decodedText) {
-      const cleaned = String(decodedText || "").trim();
-      if (!cleaned) return;
-      closeScanner();
-      const inp = document.getElementById("searchInput");
-      inp.value = cleaned;
-      document.getElementById("clearBtn").style.display = "block";
-      displayLimit = 60;
-      renderList();
-
-      const normTarget = normalizeCode(cleaned);
-      const exactIdx = RAW_DATA.findIndex(r => normalizeCode(r[0]) === normTarget);
-      if (exactIdx !== -1) {
-        playTone("found");
-        openEdit(exactIdx);
-      } else {
-        playTone("missing");
-      }
-    }
-
-    function openScanner() {
-      document.getElementById("scannerModal").style.display = "flex";
-      if (!window.Html5Qrcode) {
-        showToast("Scanner needs internet or type in search bar");
-        return;
-      }
-      html5Qr = new Html5Qrcode("reader");
-      html5Qr.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 140 } },
-        txt => handleScannedCode(txt),
-        err => {}
-      ).catch(() => {
-        showToast("Camera unavailable — type part # in search");
+      records.unshift({
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        time: timeStr,
+        code,
+        qty,
+        expected: expectedQty,
+        status,
+        urgent: urgent || "-",
+        vehicle: vehicle || "-"
       });
+
+      saveState();
+      renderAll();
+      playTone(tone);
+
+      const urgentText = urgent ? ` | URGENT: ${urgent}` : "";
+      showAlert(`${code} (Qty: ${qty}) — ${status}${urgentText}`, alertKind);
+
+      inputEl.value = "";
+      qtyEl.value = "1";
+      inputEl.focus();
     }
 
-    function closeScanner() {
-      document.getElementById("scannerModal").style.display = "none";
-      if (html5Qr) {
-        html5Qr.stop().then(() => { html5Qr.clear(); html5Qr = null; }).catch(() => {});
+    function deleteRow(id) {
+      records = records.filter((r) => r.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function clearSession() {
+      if (!confirm("Clear all scanned items for this receiving session?")) return;
+      records = [];
+      saveState();
+      renderAll();
+      showAlert("Scanned session cleared.", "warn");
+    }
+
+    function renderAll() {
+      const tbody = document.getElementById("logBody");
+      tbody.innerHTML = "";
+
+      let totalQty = 0;
+      let dupCount = 0;
+      let urgentCount = 0;
+
+      records.forEach((r, idx) => {
+        totalQty += r.qty;
+        if (r.status === "DUPLICATE" || r.status === "EXCESS" || r.status === "NOT IN MANIFEST") {
+          dupCount += 1;
+        }
+        if (r.urgent && r.urgent !== "-") {
+          urgentCount += 1;
+        }
+
+        const badgeClass =
+          r.status === "MATCHED" || r.status === "PARTIAL / REPEAT"
+            ? "badge-ok"
+            : r.status === "EXCESS"
+            ? "badge-err"
+            : "badge-warn";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${records.length - idx}</td>
+          <td>${r.time}</td>
+          <td><strong>${r.code}</strong></td>
+          <td><strong>${r.qty}</strong></td>
+          <td>${r.expected}</td>
+          <td><span class="badge ${badgeClass}">${r.status}</span></td>
+          <td>${r.urgent !== "-" ? `<span class="badge badge-warn">${r.urgent}</span>` : "-"}</td>
+          <td>${r.vehicle}</td>
+          <td><button type="button" class="outline" style="padding:4px 8px;font-size:12px;" onclick="deleteRow('${r.id}')">Del</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("statLines").textContent = String(records.length);
+      document.getElementById("statQty").textContent = String(totalQty);
+      document.getElementById("statDup").textContent = String(dupCount);
+      document.getElementById("statUrgent").textContent = String(urgentCount);
+    }
+
+    function exportExcel() {
+      if (!records.length) {
+        showAlert("No scanned records to export.", "warn");
+        return;
+      }
+      const inv = document.getElementById("invoiceNo").value.trim() || "UNSPECIFIED";
+      const veh = document.getElementById("vehicleNo").value.trim() || "UNSPECIFIED";
+      const rows = records.map((r, i) => ({
+        SlNo: i + 1,
+        InvoiceNo: inv,
+        VehicleNo: veh,
+        Time: r.time,
+        BarcodeOrPart: r.code,
+        Qty: r.qty,
+        ExpectedQty: r.expected,
+        Status: r.status,
+        UrgentBranch: r.urgent
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "ReceivingScan");
+      XLSX.writeFile(wb, `Maruti_Spares_Receiving_${inv}.xlsx`);
+    }
+
+    function emailDiscrepancy() {
+      const inv = document.getElementById("invoiceNo").value.trim() || "N/A";
+      const veh = document.getElementById("vehicleNo").value.trim() || "N/A";
+      const issues = records.filter((r) => r.status !== "MATCHED" && r.status !== "PARTIAL / REPEAT");
+      const subject = encodeURIComponent(`Spares Receiving Discrepancy - Invoice ${inv} (${veh})`);
+      const lines = [
+        `Invoice No: ${inv}`,
+        `Vehicle No: ${veh}`,
+        `Total Scanned Lines: ${records.length}`,
+        `Discrepancy / Flagged Lines: ${issues.length}`,
+        "",
+        ...issues.map((r) => `- ${r.code} | Qty: ${r.qty} | Exp: ${r.expected} | Status: ${r.status} | Urgent: ${r.urgent}`)
+      ];
+      const body = encodeURIComponent(lines.join("\n"));
+      window.location.href = `mailto:sparesgdy@khivrajmotors.com?subject=${subject}&body=${body}`;
+    }
+
+    async function startCamera() {
+      if (!window.Html5Qrcode) {
+        showAlert("Scanner library failed to load. Check internet connection.", "err");
+        return;
+      }
+      if (html5QrCode) return;
+      html5QrCode = new Html5Qrcode("reader");
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 140 } },
+          (decodedText) => {
+            recordScan(decodedText);
+          },
+          () => {}
+        );
+        showAlert("Camera scanner started.", "ok");
+      } catch (err) {
+        showAlert("Camera permission blocked or unavailable. Use manual input.", "err");
+        html5QrCode = null;
       }
     }
 
-    renderList();
+    async function stopCamera() {
+      if (html5QrCode) {
+        try {
+          await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch (e) {}
+        html5QrCode = null;
+        showAlert("Camera stopped.", "warn");
+      }
+    }
+
+    loadSaved();
   </script>
 </body>
 </html>
