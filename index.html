@@ -466,8 +466,8 @@
   </div>
 
   <script>
-    const EDITS_KEY = "khivraj_bin_edits_v6";
-    const CATALOG_KEY = "khivraj_stock_catalog_v6";
+    const EDITS_KEY = "khivraj_bin_edits_v7";
+    const CATALOG_KEY = "khivraj_stock_catalog_v7";
     const TARGET_EMAIL = "sparesgdy@khivrajmotors.com";
 
     // [PartNum, Description, Category, MRP, CurrentStock, OriginalBin]
@@ -555,23 +555,50 @@
       document.getElementById("btnBadge").textContent = count;
     }
 
-    function normalizeRowsFromObjects(rows) {
+    function pickField(obj, keys) {
+      const objKeys = Object.keys(obj || {});
+      for (const k of keys) {
+        if (k in obj && String(obj[k]).trim() !== "") return obj[k];
+        const found = objKeys.find(ok => ok.trim().toLowerCase() === k.trim().toLowerCase());
+        if (found !== undefined && String(obj[found]).trim() !== "") return obj[found];
+      }
+      return "";
+    }
+
+    function normalizeRowsFromObjects(rows, sheet) {
       const out = [];
       for (const r of rows) {
-        const pn = String(r["Part Num"] ?? r["PartNum"] ?? r["Part No"] ?? r["part_num"] ?? "").trim();
+        const pn = String(pickField(r, ["Part Num", "PartNum", "Part No", "Part Number", "part_num", "Item Code", "Material"])).trim();
         if (!pn) continue;
-        const desc = String(r["Part Description"] ?? r["Description"] ?? r["Desc"] ?? "").trim();
-        const cat = String(r["Category"] ?? r["Cat"] ?? "M").trim().toUpperCase();
-        const mrp = Number(r["MRP"] ?? r["Mrp"] ?? 0) || 0;
-        const stk = Number(r["Current Stock"] ?? r["Stock"] ?? r["Stk"] ?? 0) || 0;
-        const bin = String(r["Bin Location"] ?? r["Bin"] ?? r["OriginalBin"] ?? "NOBIN").trim() || "NOBIN";
+        const desc = String(pickField(r, ["Part Description", "Description", "Desc", "Item Description", "Part Name"])).trim();
+        const cat = String(pickField(r, ["Category", "Cat"]) || "M").trim().toUpperCase();
+        const mrpRaw = String(pickField(r, ["MRP", "Mrp", "Rate", "Price"])).replace(/[,₹\s]/g, "");
+        const stkRaw = String(pickField(r, ["Current Stock", "Stock", "Stk", "Qty", "Quantity"])).replace(/[, \s]/g, "");
+        const bin = String(pickField(r, ["Bin Location", "Bin", "Bin Loc", "OriginalBin", "Location"]) || "NOBIN").trim() || "NOBIN";
+        out.push([pn, desc, cat, Number(mrpRaw) || 0, Number(stkRaw) || 0, bin]);
+      }
+      if (out.length > 0) return out;
+
+      // Fallback: positional columns (A=Part, B=Desc, C=Cat, D=MRP, E=Stock, F=Bin)
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      for (let i = 0; i < matrix.length; i++) {
+        const row = matrix[i];
+        if (!row || !row.length) continue;
+        const pn = String(row[0] ?? "").trim();
+        if (!pn || /^(part\s*num|part\s*no|part\s*number|item\s*code)$/i.test(pn)) continue;
+        const desc = String(row[1] ?? "").trim();
+        const cat = String(row[2] ?? "M").trim().toUpperCase() || "M";
+        const mrp = Number(String(row[3] ?? "0").replace(/[,₹\s]/g, "")) || 0;
+        const stk = Number(String(row[4] ?? "0").replace(/[, \s]/g, "")) || 0;
+        const bin = String(row[5] ?? "NOBIN").trim() || "NOBIN";
         out.push([pn, desc, cat, mrp, stk, bin]);
       }
       return out;
     }
 
     function handleFileUpload(ev) {
-      const file = ev.target.files && ev.target.files[0];
+      const inputEl = ev.target;
+      const file = inputEl.files && inputEl.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
@@ -581,12 +608,14 @@
             return;
           }
           const data = new Uint8Array(e.target.result);
-          const wb = XLSX.read(data, { type: "array" });
+          const wb = XLSX.read(data, { type: "array", raw: false });
           const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-          const parsed = normalizeRowsFromObjects(rows);
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
+          const parsed = normalizeRowsFromObjects(rows, sheet);
           if (!parsed.length) {
-            showToast("No valid part rows found in file");
+            playTone("missing");
+            showToast("No valid part rows found in " + file.name);
+            document.getElementById("fileStatus").textContent = `Failed: ${file.name} (check Part Num column)`;
             return;
           }
           RAW_DATA = parsed;
@@ -594,7 +623,9 @@
           localStorage.removeItem(EDITS_KEY);
           try {
             localStorage.setItem(CATALOG_KEY, JSON.stringify(RAW_DATA));
-          } catch (err) {}
+          } catch (err) {
+            showToast("Loaded in memory (storage full for cache)");
+          }
           document.getElementById("fileStatus").textContent = `Loaded: ${file.name} (${parsed.length.toLocaleString("en-IN")} parts)`;
           displayLimit = 60;
           renderList();
@@ -603,6 +634,8 @@
         } catch (err) {
           playTone("missing");
           showToast("Error reading stock file");
+        } finally {
+          inputEl.value = "";
         }
       };
       reader.readAsArrayBuffer(file);
