@@ -2,641 +2,2642 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Spares Scanner" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f295c" />
-  <title>Maruti Suzuki Spares Receiving Scan</title>
-  <script src="https://unpkg.com/html5-qrcode"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <title>Maruti Suzuki Spares Receiving Scanner — Khivraj Motors</title>
+
+  <!-- Inline SVG App Icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f295c'/%3E%3Cpath d='M16 24l16-9 16 9v16l-16 9-16-9V24z' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M16 24l16 9 16-9M32 33v16' fill='none' stroke='%2338bdf8' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            maruti: {
+              50: '#eef4ff',
+              100: '#dce8ff',
+              700: '#1d4ed8',
+              800: '#163a7a',
+              900: '#0f295c',
+              950: '#091a3d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- SheetJS (Primary CDN with automatic fallbacks) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="loadSheetJSFallback1()"></script>
+  <script>
+    function loadSheetJSFallback1() {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onerror = function () {
+        const s2 = document.createElement('script');
+        s2.src = 'https://unpkg.com/xlsx/dist/xlsx.full.min.js';
+        document.head.appendChild(s2);
+      };
+      document.head.appendChild(s);
+    }
+  </script>
+
+  <!-- html5-qrcode for Mobile & iPad Air Rear Camera Barcode Scanning -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
   <style>
-    :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --ink: #0f172a;
-      --muted: #475569;
-      --primary: #0f295c;
-      --primary-2: #1d4ed8;
-      --ok-bg: #dcfce7;
-      --ok-ink: #166534;
-      --warn-bg: #fef3c7;
-      --warn-ink: #92400e;
-      --err-bg: #fee2e2;
-      --err-ink: #991b1b;
-      --border: #cbd5e1;
-      --radius: 14px;
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      padding-bottom: 48px;
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
     }
-    header {
-      background: linear-gradient(135deg, var(--primary), var(--primary-2));
-      color: #fff;
-      padding: 16px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
-    header h1 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-    }
-    header p {
-      margin: 4px 0 0;
-      font-size: 12px;
-      opacity: 0.9;
-    }
-    .container {
-      max-width: 920px;
-      margin: 14px auto;
-      padding: 0 12px;
-      display: grid;
-      gap: 12px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
-    }
-    .card h2 {
-      margin: 0 0 10px;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--primary);
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px;
-    }
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 8px;
-    }
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    input, select, button {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      font-size: 14px;
-      background: #fff;
-      color: var(--ink);
-    }
-    input:focus, select:focus {
-      outline: 2px solid var(--primary-2);
-      border-color: var(--primary-2);
-    }
-    button {
-      cursor: pointer;
-      font-weight: 700;
-      border: none;
-      background: var(--primary-2);
-      color: #fff;
-      transition: opacity 0.15s ease;
-    }
-    button:active { opacity: 0.85; }
-    button.secondary { background: #334155; }
-    button.success { background: #15803d; }
-    button.warn { background: #b45309; }
-    button.danger { background: #b91c1c; }
-    button.outline {
-      background: #fff;
-      color: var(--ink);
-      border: 1px solid var(--border);
-    }
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .btn-row button { flex: 1 1 140px; }
-    #reader {
-      width: 100%;
-      max-width: 440px;
-      margin: 10px auto 0;
-      border-radius: 12px;
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Camera containers */
+    #qr-reader, #qr-reader-tab2 {
+      width: 100% !important;
+      border: none !important;
+      border-radius: 0.75rem;
       overflow: hidden;
     }
-    .alert-box {
-      border-radius: 12px;
-      padding: 12px;
-      font-weight: 700;
-      font-size: 14px;
-      margin-top: 10px;
-      display: none;
+    #qr-reader video, #qr-reader-tab2 video {
+      border-radius: 0.75rem;
+      object-fit: cover;
     }
-    .alert-ok { background: var(--ok-bg); color: var(--ok-ink); display: block; }
-    .alert-warn { background: var(--warn-bg); color: var(--warn-ink); display: block; }
-    .alert-err { background: var(--err-bg); color: var(--err-ink); display: block; }
-    .stat-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      text-align: center;
+    #qr-reader__dashboard, #qr-reader-tab2__dashboard {
+      display: none !important;
     }
-    .stat-num { font-size: 20px; font-weight: 800; color: var(--primary); }
-    .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
-    .table-wrap { overflow-x: auto; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
+
+    /* Hide number input spinners for clean warehouse entry */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
-    th, td {
-      border-bottom: 1px solid #e2e8f0;
-      padding: 8px 6px;
-      text-align: left;
-      white-space: nowrap;
+    input[type=number] {
+      -moz-appearance: textfield;
     }
-    th {
-      background: #f8fafc;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .badge-ok { background: var(--ok-bg); color: var(--ok-ink); }
-    .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
-    .badge-err { background: var(--err-bg); color: var(--err-ink); }
-    .small-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
-<body>
-  <header>
-    <h1>Maruti Suzuki Spares Receiving Scan</h1>
-    <p>Khivraj Motors • Box/Part Barcode Receiving, Branch Urgent Alerts & Discrepancy Export</p>
+
+<body class="text-slate-900 min-h-screen flex flex-col">
+
+  <!-- ======================================================================= -->
+  <!-- TOP HEADER & PERSISTENT OPERATOR / VEHICLE / TIMING BAR                 -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-40 shadow-md safe-top bg-maruti-900 text-white">
+    <!-- Row 1: App Title + Upload Excel + History + Sound Toggle -->
+    <div class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Maruti Suzuki Spares Receiving Scanner</h1>
+          <p id="header-subtitle" class="text-[11px] text-sky-200 font-medium truncate">Khivraj Motors • v5.2 (Vehicle No. + Branch Alert) • No Excel file loaded</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <input id="excel-file-input" type="file" accept=".xls,.xlsx,.csv,*/*" class="hidden" onclick="this.value=''" onchange="handleFileSelect(event)" />
+        <button type="button" onclick="triggerFileUpload()" class="min-h-[38px] px-3 rounded-xl bg-white text-maruti-900 hover:bg-sky-50 active:scale-95 font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+          <svg class="w-4 h-4 text-maruti-800" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12" />
+          </svg>
+          <span class="hidden sm:inline">Upload Excel</span>
+          <span class="sm:hidden">Upload</span>
+        </button>
+
+        <button type="button" onclick="openHistoryView()" title="Saved History & Monthly Backup" class="min-h-[38px] px-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-extrabold text-xs flex items-center gap-1 transition">
+          <span>🕒</span>
+          <span id="header-history-count" class="text-[11px]">0</span>
+        </button>
+
+        <button type="button" id="btn-sound-toggle" onclick="toggleSound()" title="Toggle Sound" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center transition">
+          <span id="sound-icon" class="text-base leading-none">🔊</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Persistent Operator, Vehicle Numbers & Timing Bar -->
+    <div class="bg-maruti-950/90 border-t border-white/10">
+      <div class="max-w-4xl mx-auto px-3 py-2 space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-1 min-w-[200px]">
+            <label for="operator-name-input" class="text-[11px] font-bold text-sky-200 shrink-0">Person:</label>
+            <input id="operator-name-input" type="text" placeholder="Enter Scanning Person Name..." oninput="onOperatorNameInput(this.value)"
+              class="flex-1 min-w-0 min-h-[34px] px-2.5 rounded-lg bg-white/10 border border-white/20 focus:border-sky-400 focus:bg-white/15 focus:outline-none text-xs font-bold text-white placeholder-slate-400" />
+            <span id="operator-required-badge" class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black uppercase shrink-0">Required</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="timer-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="timer-display" class="font-mono font-black text-sm text-emerald-300 tracking-wider">00:00:00</span>
+            <button type="button" id="btn-timer-primary" onclick="handleTimerPrimary()" class="min-h-[30px] px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-extrabold text-[11px] transition">Start</button>
+            <button type="button" id="btn-timer-finish" onclick="handleTimerFinish()" class="hidden min-h-[30px] px-2.5 rounded-lg bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-extrabold text-[11px] transition">
+              Finish
+            </button>
+          </div>
+        </div>
+
+        <!-- Vehicle No. Row: As Per Invoice vs Received -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <div class="flex items-center gap-1.5">
+            <label for="invoice-vehicle-input" class="text-[10px] font-bold text-sky-200 shrink-0 w-[86px] sm:w-auto">Inv Vehicle:</label>
+            <input id="invoice-vehicle-input" type="text" placeholder="As per invoice vehicle no." autocapitalize="characters"
+              oninput="onInvoiceVehicleInput(this.value)"
+              class="flex-1 min-w-0 min-h-[32px] px-2 rounded-lg bg-white/10 border border-white/20 focus:border-sky-400 focus:bg-white/15 focus:outline-none text-xs font-mono font-bold text-white uppercase placeholder-slate-400" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="received-vehicle-input" class="text-[10px] font-bold text-sky-200 shrink-0 w-[86px] sm:w-auto">Rec Vehicle:</label>
+            <input id="received-vehicle-input" type="text" placeholder="Received vehicle no." autocapitalize="characters"
+              oninput="onReceivedVehicleInput(this.value)"
+              class="flex-1 min-w-0 min-h-[32px] px-2 rounded-lg bg-white/10 border border-white/20 focus:border-sky-400 focus:bg-white/15 focus:outline-none text-xs font-mono font-bold text-white uppercase placeholder-slate-400" />
+            <span id="vehicle-match-badge" class="hidden px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0"></span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[10px] text-slate-300">
+          <div class="flex items-center gap-3 truncate">
+            <span>Start: <strong id="start-time-display" class="font-mono text-white">Not started</strong></span>
+            <span>End: <strong id="end-time-display" class="font-mono text-white">—</strong></span>
+          </div>
+          <span id="autosave-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold shrink-0">
+            Auto-Saved ✓
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 3: 4-Tab Navigation -->
+    <nav id="main-tabs-nav" class="hidden bg-white text-slate-700 border-b border-slate-200">
+      <div class="max-w-4xl mx-auto px-2 py-1.5 grid grid-cols-4 gap-1">
+        <button type="button" id="tab-btn-box" onclick="switchTab('box')" class="min-h-[42px] rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100">
+          <span>1. Box</span>
+        </button>
+        <button type="button" id="tab-btn-parts" onclick="switchTab('parts')" class="min-h-[42px] rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100">
+          <span>2. Parts</span>
+        </button>
+        <button type="button" id="tab-btn-report" onclick="switchTab('report')" class="min-h-[42px] rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100">
+          <span>3. Report</span>
+        </button>
+        <button type="button" id="tab-btn-history" onclick="switchTab('history')" class="min-h-[42px] rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 text-slate-600 hover:bg-slate-100">
+          <span>4. History</span>
+        </button>
+      </div>
+    </nav>
   </header>
 
-  <div class="container">
-    <!-- 1. Invoice, Vehicle & Branch Setup -->
-    <div class="card">
-      <h2>1. Receiving Trip / Invoice Details</h2>
-      <div class="grid-2">
-        <div>
-          <label for="invoiceNo">Invoice / Challan No</label>
-          <input id="invoiceNo" type="text" placeholder="e.g. INV-2026-001" />
+  <!-- ======================================================================= -->
+  <!-- MAIN CONTENT CONTAINER                                                  -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 py-3 space-y-3 safe-bottom">
+
+    <!-- EMPTY STATE / UPLOAD SCREEN -->
+    <section id="empty-state" class="space-y-4 py-2">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-7 text-center space-y-5">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-maruti-50 border border-maruti-800/15 flex items-center justify-center">
+          <svg class="w-7 h-7 text-maruti-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
         </div>
-        <div>
-          <label for="vehicleNo">Vehicle No</label>
-          <input id="vehicleNo" type="text" placeholder="e.g. TN01AB1234" oninput="this.value = this.value.toUpperCase()" />
+
+        <div class="space-y-1">
+          <h2 class="text-xl sm:text-2xl font-black text-maruti-900">Upload Maruti DMS Excel File</h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Supports <strong>.xls (BIFF8)</strong>, <strong>.xlsx</strong>, and <strong>.csv</strong> directly on Mobile &amp; iPad Air.
+          </p>
         </div>
-        <div>
-          <label for="urgentBranch">Urgent Branch Flag</label>
-          <select id="urgentBranch">
-            <option value="">None (Normal Stock)</option>
-            <option value="Nexa">Nexa</option>
-            <option value="Guindy Service">Guindy Service</option>
-            <option value="Guindy Body Shop">Guindy Body Shop</option>
-            <option value="OMR">OMR</option>
-            <option value="MTRD">MTRD</option>
-            <option value="TIR">TIR</option>
-            <option value="MAM">MAM</option>
+
+        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-5 bg-slate-50/70 space-y-3">
+          <button type="button" onclick="triggerFileUpload()" class="w-full sm:w-auto min-h-[50px] px-7 rounded-2xl bg-maruti-800 hover:bg-maruti-700 active:scale-95 text-white font-extrabold text-sm sm:text-base shadow-md transition">
+            Upload Excel (.xls / .xlsx / .csv)
+          </button>
+          <p class="text-[11px] text-slate-500">
+            Preserves 12-digit Container No. &amp; skips DMS footer rows automatically
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3 text-[11px] font-bold text-slate-400 uppercase">
+          <div class="flex-1 h-px bg-slate-200"></div>
+          <span>Or Test Immediately</span>
+          <div class="flex-1 h-px bg-slate-200"></div>
+        </div>
+
+        <button type="button" onclick="loadDemoData()" class="w-full min-h-[48px] px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <span>⚡</span> Load Demo Data (12 Maruti Spares Rows)
+        </button>
+
+        <button type="button" id="empty-history-btn" onclick="openHistoryView()" class="hidden w-full min-h-[46px] px-5 rounded-2xl bg-maruti-50 hover:bg-maruti-100 text-maruti-900 border border-maruti-800/20 font-extrabold text-sm transition flex items-center justify-center gap-2">
+          <span>🕒</span> View Saved Monthly History (<span id="empty-history-count">0</span>)
+        </button>
+
+        <div class="pt-1">
+          <button type="button" onclick="downloadAppHtmlFile()" class="w-full min-h-[42px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-300 font-extrabold text-xs transition flex items-center justify-center gap-1.5">
+            <span>⬇️</span> Download index.html
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: 1. BOX SCAN SHEET -->
+    <section id="tab-box" class="hidden space-y-3">
+      <div class="grid grid-cols-5 gap-1.5 text-center">
+        <div class="bg-white rounded-xl border border-slate-200 py-2 px-1">
+          <div class="text-[9px] sm:text-[10px] font-bold uppercase text-slate-500">Total</div>
+          <div id="kpi-box-total" class="text-base sm:text-lg font-black text-maruti-900">0</div>
+        </div>
+        <div class="bg-emerald-50 rounded-xl border border-emerald-200 py-2 px-1">
+          <div class="text-[9px] sm:text-[10px] font-bold uppercase text-emerald-700">Matched</div>
+          <div id="kpi-box-matched" class="text-base sm:text-lg font-black text-emerald-700">0</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl border border-slate-200 py-2 px-1">
+          <div class="text-[9px] sm:text-[10px] font-bold uppercase text-slate-500">Pending</div>
+          <div id="kpi-box-pending" class="text-base sm:text-lg font-black text-slate-700">0</div>
+        </div>
+        <div class="bg-rose-50 rounded-xl border border-rose-200 py-2 px-1">
+          <div class="text-[9px] sm:text-[10px] font-bold uppercase text-rose-700">Excess</div>
+          <div id="kpi-box-excess" class="text-base sm:text-lg font-black text-rose-700">0</div>
+        </div>
+        <div class="bg-amber-50 rounded-xl border border-amber-200 py-2 px-1">
+          <div class="text-[9px] sm:text-[10px] font-bold uppercase text-amber-800">Unmatch</div>
+          <div id="kpi-box-unmatched" class="text-base sm:text-lg font-black text-amber-800">0</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border-2 border-maruti-800/20 p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-maruti-800">1st Sheet • Continuous Box Scan</h2>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="testBranchAlertTone()" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-extrabold transition">
+              🏢 Test Branch Tone
+            </button>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Auto-Scan Ready</span>
+          </div>
+        </div>
+
+        <form onsubmit="handleBoxScanSubmit(event)" class="flex gap-2">
+          <div class="relative flex-1">
+            <input id="box-scan-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Scan or type Container No. & press Enter..."
+              class="w-full min-h-[48px] pl-3.5 pr-9 rounded-xl border-2 border-maruti-800/35 focus:border-maruti-800 focus:outline-none text-sm sm:text-base font-bold font-mono bg-slate-50 focus:bg-white" />
+            <button type="button" onclick="clearBoxInput()" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 flex items-center justify-center text-sm">
+              ✕
+            </button>
+          </div>
+          <button type="submit" class="min-h-[48px] px-4 rounded-xl bg-maruti-800 hover:bg-maruti-700 active:scale-95 text-white font-extrabold text-sm shadow-sm transition shrink-0">
+            Scan
+          </button>
+        </form>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-camera-tab1" onclick="toggleCameraTab1()" class="flex-1 min-h-[44px] px-3.5 rounded-xl bg-maruti-50 text-maruti-800 border border-maruti-800/20 hover:bg-maruti-100 font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span>📷</span> <span id="camera-btn-label-tab1">Start Rear Camera Scanner</span>
+          </button>
+          <button type="button" id="btn-torch-tab1" onclick="toggleTorchTab1()" class="hidden min-h-[44px] px-3.5 rounded-xl bg-amber-100 text-amber-900 font-extrabold text-xs flex items-center gap-1 active:scale-95 transition">
+            🔦 Flash
+          </button>
+        </div>
+
+        <div id="camera-wrapper-tab1" class="hidden relative rounded-xl overflow-hidden bg-black">
+          <div id="qr-reader"></div>
+          <div class="text-center py-1.5 text-[11px] text-slate-300 bg-slate-900/90">
+            Continuous Auto-Scan active (2s cooldown prevents accidental double scan)
+          </div>
+        </div>
+      </div>
+
+      <div id="scan-feedback-banner" class="hidden rounded-2xl p-3.5 shadow-md border-2 transition-all">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0">
+            <div id="sfb-title" class="text-sm sm:text-base font-black leading-snug"></div>
+            <div id="sfb-detail" class="text-xs opacity-95 mt-0.5"></div>
+          </div>
+          <div id="sfb-actions" class="flex flex-wrap items-center gap-1.5 shrink-0"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 space-y-2.5">
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" id="bfilter-ALL" onclick="setBoxFilter('ALL')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">All</button>
+          <button type="button" id="bfilter-MATCHED" onclick="setBoxFilter('MATCHED')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">Matched ✓</button>
+          <button type="button" id="bfilter-PENDING" onclick="setBoxFilter('PENDING')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">Pending</button>
+          <button type="button" id="bfilter-EXCESS" onclick="setBoxFilter('EXCESS')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">Excess ⚠️</button>
+          <button type="button" id="bfilter-UNMATCHED" onclick="setBoxFilter('UNMATCHED')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">Unmatched</button>
+        </div>
+
+        <input id="box-search-input" type="text" placeholder="Search Container No., Invoice No., or Ship LP..." oninput="onBoxSearchInput(this.value)"
+          class="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 focus:border-maruti-800 focus:outline-none text-xs sm:text-sm font-medium bg-slate-50 focus:bg-white" />
+      </div>
+
+      <div id="unmatched-scans-section" class="hidden space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-800">⚠️ Unmatched / Unknown Barcodes</h3>
+          <span id="unmatched-count-pill" class="text-[11px] font-bold text-amber-700"></span>
+        </div>
+        <div id="unmatched-scans-list" class="space-y-2"></div>
+      </div>
+
+      <div id="box-list-container" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 2: 2. PART CHECK SHEET -->
+    <section id="tab-parts" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 space-y-1.5">
+        <div class="flex items-center justify-between text-xs font-extrabold text-maruti-900">
+          <span id="overall-part-progress-text">Parts Matched: 0 / 0</span>
+          <span id="overall-part-progress-pct" class="text-emerald-700 font-mono">0%</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+          <div id="overall-part-progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-1.5 grid grid-cols-2 gap-1.5">
+        <button type="button" id="btn-mode-box" onclick="setPartMode('box')" class="min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5">
+          <span>📦</span> Box-Wise
+        </button>
+        <button type="button" id="btn-mode-part" onclick="setPartMode('part')" class="min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5">
+          <span>📊</span> Part-Wise (Bulk)
+        </button>
+      </div>
+
+      <!-- MODE A: BOX-WISE -->
+      <div id="part-mode-box-container" class="space-y-3">
+        <div class="bg-white rounded-2xl shadow-sm border-2 border-maruti-800/20 p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-maruti-800">Scan Box to Check Inside Parts</h2>
+            <span class="px-2 py-0.5 rounded-full bg-maruti-50 text-maruti-800 text-[10px] font-extrabold">Independent of Sheet 1</span>
+          </div>
+
+          <form onsubmit="handleTab2BoxScanSubmit(event)" class="flex gap-2">
+            <input id="tab2-box-scan-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Scan Container No. to open parts..."
+              class="flex-1 min-h-[46px] px-3.5 rounded-xl border-2 border-maruti-800/35 focus:border-maruti-800 focus:outline-none text-sm font-bold font-mono bg-slate-50 focus:bg-white" />
+            <button type="submit" class="min-h-[46px] px-4 rounded-xl bg-maruti-800 hover:bg-maruti-700 active:scale-95 text-white font-bold text-sm transition shrink-0">
+              Open
+            </button>
+          </form>
+
+          <button type="button" id="btn-camera-tab2" onclick="toggleCameraTab2()" class="w-full min-h-[42px] px-3 rounded-xl bg-maruti-50 text-maruti-800 border border-maruti-800/20 hover:bg-maruti-100 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span>📷</span> <span id="camera-btn-label-tab2">Scan Box with Camera</span>
+          </button>
+
+          <div id="camera-wrapper-tab2" class="hidden relative rounded-xl overflow-hidden bg-black">
+            <div id="qr-reader-tab2"></div>
+            <div class="text-center py-1.5 text-[11px] text-slate-300 bg-slate-900/90">
+              Point rear camera at Box Barcode to load inside parts
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="part-box-switcher" class="text-[11px] font-bold text-slate-500 uppercase">Or Select Box Manually</label>
+            <select id="part-box-switcher" onchange="selectBoxInPartSheet(this.value)"
+              class="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 focus:border-maruti-800 focus:outline-none text-sm font-bold font-mono bg-slate-50 focus:bg-white"></select>
+          </div>
+
+          <div id="active-box-meta" class="hidden bg-maruti-50 rounded-xl p-3 border border-maruti-800/15 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div id="abm-container" class="text-lg font-black font-mono text-maruti-900"></div>
+              <span id="abm-sheet1-chip" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold"></span>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+              <span>Invoice: <strong id="abm-invoice" class="font-mono text-slate-900"></strong></span>
+              <span>Ship LP: <strong id="abm-lp" class="font-mono text-slate-900"></strong></span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span id="abm-progress-text" class="text-xs font-extrabold text-maruti-800">0 / 0 Parts Matched</span>
+              <span id="abm-qty-text" class="text-xs font-bold text-slate-600">Qty: 0 / 0</span>
+            </div>
+          </div>
+
+          <form onsubmit="handleBoxPartScanSubmit(event)" class="flex gap-2 pt-1">
+            <input id="tab2-part-scan-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Scan/type Part No. in this box (auto-matches & jumps next)..."
+              class="flex-1 min-h-[44px] px-3.5 rounded-xl border-2 border-emerald-600/35 focus:border-emerald-600 focus:outline-none text-sm font-bold font-mono bg-emerald-50/40 focus:bg-white" />
+            <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm transition shrink-0">
+              Match
+            </button>
+          </form>
+        </div>
+
+        <div id="parts-check-list" class="space-y-3"></div>
+      </div>
+
+      <!-- MODE B: PART-WISE (BULK) -->
+      <div id="part-mode-bulk-container" class="hidden space-y-3">
+        <div class="grid grid-cols-4 gap-1.5 text-center">
+          <div class="bg-white rounded-xl border border-slate-200 py-2 px-1">
+            <div class="text-[9px] sm:text-[10px] font-bold uppercase text-slate-500">Unique Parts</div>
+            <div id="bulk-kpi-total" class="text-base sm:text-lg font-black text-maruti-900">0</div>
+          </div>
+          <div class="bg-purple-50 rounded-xl border border-purple-200 py-2 px-1">
+            <div class="text-[9px] sm:text-[10px] font-bold uppercase text-purple-700">Multi-Box</div>
+            <div id="bulk-kpi-multibox" class="text-base sm:text-lg font-black text-purple-800">0</div>
+          </div>
+          <div class="bg-emerald-50 rounded-xl border border-emerald-200 py-2 px-1">
+            <div class="text-[9px] sm:text-[10px] font-bold uppercase text-emerald-700">Matched</div>
+            <div id="bulk-kpi-matched" class="text-base sm:text-lg font-black text-emerald-700">0</div>
+          </div>
+          <div class="bg-amber-50 rounded-xl border border-amber-200 py-2 px-1">
+            <div class="text-[9px] sm:text-[10px] font-bold uppercase text-amber-700">Short/Exc</div>
+            <div id="bulk-kpi-issues" class="text-base sm:text-lg font-black text-amber-800">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border-2 border-purple-600/20 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-purple-900">Part-Wise Bulk Entry (All Boxes Combined)</h2>
+            <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-extrabold">Auto-Split Qty</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Tap <strong>🏢 Branch Split</strong> on any part to divide urgent qty across your 7 branches (Nexa, Guindy Service, Guindy Body Shop, OMR, MTRD, TIR, MAM).</p>
+
+          <input id="bulk-part-search" type="text" placeholder="Search Part Number, Description, or Bin Loc..." oninput="onBulkSearchInput(this.value)"
+            class="w-full min-h-[44px] px-3.5 rounded-xl border-2 border-purple-600/25 focus:border-purple-700 focus:outline-none text-sm font-bold font-mono bg-slate-50 focus:bg-white" />
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" id="pfilter-ALL" onclick="setPartBulkFilter('ALL')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">All</button>
+            <button type="button" id="pfilter-MULTIBOX" onclick="setPartBulkFilter('MULTIBOX')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">Multi-Box</button>
+            <button type="button" id="pfilter-PENDING" onclick="setPartBulkFilter('PENDING')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">Pending</button>
+            <button type="button" id="pfilter-MATCHED" onclick="setPartBulkFilter('MATCHED')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">Matched</button>
+            <button type="button" id="pfilter-ISSUES" onclick="setPartBulkFilter('ISSUES')" class="min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition">Short/Excess</button>
+          </div>
+        </div>
+
+        <div id="part-bulk-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 3. REPORT & MAIL -->
+    <section id="tab-report" class="hidden space-y-3">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Missing Boxes</div>
+          <div id="rep-missing-boxes" class="text-xl font-black text-slate-800 mt-0.5">0</div>
+        </div>
+        <div class="bg-rose-50 rounded-2xl border border-rose-200 p-3">
+          <div class="text-[10px] font-bold uppercase text-rose-700">Excess Boxes</div>
+          <div id="rep-excess-boxes" class="text-xl font-black text-rose-700 mt-0.5">0</div>
+        </div>
+        <div class="bg-amber-50 rounded-2xl border border-amber-200 p-3">
+          <div class="text-[10px] font-bold uppercase text-amber-800">Unmatched Scans</div>
+          <div id="rep-unmatched-boxes" class="text-xl font-black text-amber-800 mt-0.5">0</div>
+        </div>
+        <div class="bg-orange-50 rounded-2xl border border-orange-200 p-3">
+          <div class="text-[10px] font-bold uppercase text-orange-800">Short/Exc Parts</div>
+          <div id="rep-part-issues" class="text-xl font-black text-orange-800 mt-0.5">0</div>
+        </div>
+        <div class="bg-red-50 rounded-2xl border border-red-200 p-3 col-span-2 sm:col-span-1">
+          <div class="text-[10px] font-bold uppercase text-red-700">Damaged/Notes</div>
+          <div id="rep-damaged-parts" class="text-xl font-black text-red-700 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border-2 border-emerald-500/40 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-emerald-900">📊 Download Updated Excel Report</h2>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">5 Sheets</span>
+        </div>
+        <p class="text-xs text-slate-600">
+          Includes <strong>Updated_Spares_Sheet</strong>, <strong>Part_Wise_Summary</strong>, <strong>Branch_Split_Sheet</strong>, <strong>Box_Scan_Sheet</strong>, and <strong>Discrepancy_Summary</strong> (with Vehicle Numbers).
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="downloadUpdatedExcel()" class="min-h-[46px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-sm shadow-sm transition">
+            ⬇ 5-Sheet Excel (.xlsx)
+          </button>
+          <button type="button" onclick="downloadDiscrepancyCSV()" class="min-h-[46px] px-4 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-extrabold text-sm shadow-sm transition">
+            ⬇ Discrepancy CSV
+          </button>
+          <button type="button" onclick="archiveCurrentSession(false)" class="min-h-[46px] px-4 rounded-xl bg-maruti-800 hover:bg-maruti-700 active:scale-95 text-white font-extrabold text-sm shadow-sm transition">
+            💾 Save to History
+          </button>
+        </div>
+      </div>
+
+      <div id="report-discrepancy-details" class="space-y-2.5"></div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-maruti-900">✉️ Discrepancy Email Report</h2>
+          <span class="font-mono text-[11px] font-bold text-maruti-700">sparesgdy@khivrajmotors.com</span>
+        </div>
+
+        <textarea id="email-report-textarea" rows="12" class="w-full p-3 rounded-xl border border-slate-300 focus:border-maruti-800 focus:outline-none font-mono text-xs bg-slate-50 focus:bg-white"></textarea>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="sendMailto()" class="min-h-[44px] px-3 rounded-xl bg-maruti-800 hover:bg-maruti-700 active:scale-95 text-white font-extrabold text-xs sm:text-sm transition">
+            📧 Send Mail (mailto:)
+          </button>
+          <button type="button" onclick="openInGmail()" class="min-h-[44px] px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-extrabold text-xs sm:text-sm transition">
+            📩 Open in Gmail
+          </button>
+          <button type="button" onclick="copyReportText()" class="min-h-[44px] px-3 rounded-xl bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-900 font-extrabold text-xs sm:text-sm transition">
+            📋 Copy Report Text
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-2 pb-6 text-center">
+        <button type="button" onclick="openConfirmModal('reset-session')" class="min-h-[42px] px-5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs transition">
+          🗑️ Save to History &amp; Start Fresh
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 4: 4. DATE-WISE HISTORY & MONTHLY BACKUP -->
+    <section id="tab-history" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl shadow-sm border-2 border-maruti-800/20 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black text-maruti-900">🕒 Date-Wise History &amp; Backup</h2>
+            <p class="text-xs text-slate-500">View past month consignments, re-download Excel, or restore backups.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-history-save-now" onclick="archiveCurrentSession(false)" class="hidden min-h-[38px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs shadow-sm transition">
+              💾 Save Current File
+            </button>
+            <button type="button" id="btn-history-back-upload" onclick="closeHistoryToEmpty()" class="hidden min-h-[38px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition">
+              ← Upload Screen
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <select id="history-month-filter" onchange="renderHistoryTab()" class="sm:col-span-5 min-h-[42px] px-3 rounded-xl border border-slate-300 focus:border-maruti-800 focus:outline-none text-xs sm:text-sm font-bold bg-slate-50 focus:bg-white">
+            <option value="ALL">All Months</option>
           </select>
-        </div>
-        <div>
-          <label for="soundToggle">Audio Alert</label>
-          <select id="soundToggle">
-            <option value="on">Sound ON (Beep Alerts)</option>
-            <option value="off">Sound OFF</option>
-          </select>
+          <input id="history-search-input" type="text" placeholder="Search file name, person, vehicle, or date..." oninput="renderHistoryTab()"
+            class="sm:col-span-7 min-h-[42px] px-3 rounded-xl border border-slate-300 focus:border-maruti-800 focus:outline-none text-xs sm:text-sm font-medium bg-slate-50 focus:bg-white" />
         </div>
       </div>
-    </div>
 
-    <!-- 2. Expected Manifest / Excel Upload -->
-    <div class="card">
-      <h2>2. Load Expected Manifest (Optional .xlsx / .csv)</h2>
-      <div class="grid-2">
-        <div>
-          <label for="manifestFile">Upload Manifest File</label>
-          <input id="manifestFile" type="file" accept=".xlsx,.xls,.csv" />
+      <div class="bg-maruti-50 rounded-2xl border border-maruti-800/20 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-maruti-900 uppercase tracking-wider">☁️ Monthly Safety Backup (Google Drive / Files)</span>
+          <span id="history-total-pill" class="px-2 py-0.5 rounded-full bg-white text-maruti-800 text-[10px] font-extrabold border border-maruti-800/15">0 Saved</span>
         </div>
-        <div style="display:flex; align-items:flex-end;">
-          <button type="button" class="outline" onclick="clearManifest()">Clear Manifest</button>
+        <p class="text-[11px] text-slate-600">
+          Export all saved consignments as a single backup file to store in Google Drive, or restore a previous backup anytime.
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportHistoryBackupJSON()" class="min-h-[40px] px-3 rounded-xl bg-maruti-800 hover:bg-maruti-700 active:scale-95 text-white font-extrabold text-xs transition">
+            ⬇ Export Backup (.json)
+          </button>
+          <input id="history-import-input" type="file" accept=".json,application/json" class="hidden" onclick="this.value=''" onchange="importHistoryBackupJSON(event)" />
+          <button type="button" onclick="document.getElementById('history-import-input').click()" class="min-h-[40px] px-3 rounded-xl bg-white hover:bg-slate-50 active:scale-95 text-maruti-900 border border-maruti-800/25 font-extrabold text-xs transition">
+            ⬆ Restore Backup (.json)
+          </button>
         </div>
       </div>
-      <div class="small-note" id="manifestStatus">No manifest loaded. Scanning will log received barcodes directly.</div>
-    </div>
 
-    <!-- 3. Barcode Scan & Manual Entry -->
-    <div class="card">
-      <h2>3. Scan or Enter Barcode</h2>
-      <div class="grid-2">
-        <div>
-          <label for="barcodeInput">Part / Box Barcode</label>
-          <input id="barcodeInput" type="text" placeholder="Scan or type part/box code & press Enter" onkeydown="handleScanKey(event)" />
-        </div>
-        <div>
-          <label for="qtyInput">Quantity</label>
-          <input id="qtyInput" type="number" min="1" value="1" />
-        </div>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="success" onclick="recordScan()">Add / Scan Item</button>
-        <button type="button" onclick="startCamera()">Start Camera Scanner</button>
-        <button type="button" class="secondary" onclick="stopCamera()">Stop Camera</button>
-      </div>
-      <div id="reader"></div>
-      <div id="scanAlert" class="alert-box"></div>
-    </div>
+      <div id="history-list-container" class="space-y-2.5 pb-6"></div>
+    </section>
 
-    <!-- 4. Summary Stats -->
-    <div class="card">
-      <h2>4. Receiving Summary</h2>
-      <div class="grid-4">
-        <div class="stat-box">
-          <div class="stat-num" id="statLines">0</div>
-          <div class="stat-lbl">Scanned Lines</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="statQty">0</div>
-          <div class="stat-lbl">Total Qty</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="statDup">0</div>
-          <div class="stat-lbl">Duplicate / Excess</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="statUrgent">0</div>
-          <div class="stat-lbl">Urgent Branch</div>
-        </div>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="success" onclick="exportExcel()">Export Excel (.xlsx)</button>
-        <button type="button" class="warn" onclick="emailDiscrepancy()">Email Discrepancy Report</button>
-        <button type="button" class="danger" onclick="clearSession()">Reset Scanned List</button>
-      </div>
-    </div>
+  </main>
 
-    <!-- 5. Scanned Items Table -->
-    <div class="card">
-      <h2>5. Scanned Items Log</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Time</th>
-              <th>Barcode / Part</th>
-              <th>Qty</th>
-              <th>Expected</th>
-              <th>Status</th>
-              <th>Urgent Branch</th>
-              <th>Vehicle</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="logBody"></tbody>
-        </table>
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="space-y-1">
+        <h3 id="modal-title" class="text-base font-black text-slate-900">Confirm Action</h3>
+        <p id="modal-message" class="text-xs sm:text-sm text-slate-600"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeConfirmModal()" class="min-h-[40px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition">
+          Cancel
+        </button>
+        <button type="button" id="modal-confirm-btn" onclick="executeModalConfirm()" class="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm transition">
+          Confirm
+        </button>
       </div>
     </div>
   </div>
 
-  <script>
-    const STORAGE_KEY = "maruti_spares_receiving_v1";
-    let expectedMap = {}; // barcode -> expected qty
-    let records = [];
-    let html5QrCode = null;
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-box" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-extrabold text-white bg-slate-900 max-w-[92vw] text-center transition-all"></div>
 
-    function loadSaved() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          records = Array.isArray(parsed.records) ? parsed.records : [];
-          expectedMap = parsed.expectedMap && typeof parsed.expectedMap === "object" ? parsed.expectedMap : {};
-          if (parsed.invoiceNo) document.getElementById("invoiceNo").value = parsed.invoiceNo;
-          if (parsed.vehicleNo) document.getElementById("vehicleNo").value = parsed.vehicleNo;
-        }
-      } catch (e) {
-        console.error("Load error:", e);
-      }
-      updateManifestStatus();
-      renderAll();
-    }
+  <!-- ======================================================================= -->
+  <!-- APPLICATION JAVASCRIPT                                                  -->
+  <!-- ======================================================================= -->
+  <script>
+    const STORAGE_KEY = 'khivraj_maruti_spares_scanner_v3';
+    const HISTORY_KEY = 'khivraj_maruti_spares_history_v1';
+    const REPORT_EMAIL = 'sparesgdy@khivrajmotors.com';
+    const BRANCHES = [
+      'Nexa',
+      'Guindy Service',
+      'Guindy Body Shop',
+      'OMR',
+      'MTRD',
+      'TIR',
+      'MAM'
+    ];
+
+    let historyRecords = [];
+
+    let state = {
+      sessionId: '',
+      fileName: '',
+      items: [],
+      boxes: {},
+      unmatchedScans: [],
+      operatorName: '',
+      invoiceVehicleNo: '',
+      receivedVehicleNo: '',
+      timer: {
+        status: 'idle',
+        startTimeISO: null,
+        endTimeISO: null,
+        accumulatedMs: 0,
+        lastResumedMs: null
+      },
+      currentTab: 'box',
+      boxFilter: 'ALL',
+      boxSearch: '',
+      selectedBox: '',
+      partMode: 'box',
+      partBulkFilter: 'ALL',
+      partBulkSearch: '',
+      expandedBulkParts: {},
+      branchSplits: {},
+      expandedSplits: {},
+      muted: false
+    };
+
+    let pendingModalAction = null;
+    let pendingUploadData = null;
+
+    let html5QrCodeTab1 = null;
+    let isCameraTab1Running = false;
+    let isTorchOn = false;
+    let lastScanCodeTab1 = '';
+    let lastScanTimeTab1 = 0;
+
+    let html5QrCodeTab2 = null;
+    let isCameraTab2Running = false;
+    let lastScanCodeTab2 = '';
+    let lastScanTimeTab2 = 0;
+
+    let audioCtx = null;
+    let fallbackAudioEl = null;
+    let toastTimer = null;
 
     function saveState() {
-      const payload = {
-        invoiceNo: document.getElementById("invoiceNo").value.trim(),
-        vehicleNo: document.getElementById("vehicleNo").value.trim(),
-        records,
-        expectedMap
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const badge = document.getElementById('autosave-badge');
+        if (badge) badge.textContent = 'Auto-Saved ✓';
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
     }
 
-    function playTone(type) {
-      if (document.getElementById("soundToggle").value !== "on") return;
+    function loadState() {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        if (type === "ok") {
-          osc.frequency.value = 880;
-          gain.gain.value = 0.12;
-          osc.start();
-          osc.stop(ctx.currentTime + 0.12);
-        } else if (type === "warn") {
-          osc.frequency.value = 520;
-          gain.gain.value = 0.18;
-          osc.start();
-          osc.stop(ctx.currentTime + 0.25);
-        } else {
-          osc.type = "sawtooth";
-          osc.frequency.value = 240;
-          gain.gain.value = 0.2;
-          osc.start();
-          osc.stop(ctx.currentTime + 0.4);
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = {
+            ...state,
+            ...parsed,
+            timer: { ...state.timer, ...(parsed.timer || {}) },
+            boxes: parsed.boxes || {},
+            unmatchedScans: Array.isArray(parsed.unmatchedScans) ? parsed.unmatchedScans : [],
+            expandedBulkParts: parsed.expandedBulkParts || {},
+            branchSplits: parsed.branchSplits || {},
+            expandedSplits: parsed.expandedSplits || {}
+          };
         }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (!raw) {
+          historyRecords = [];
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        historyRecords = Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        console.error('Failed to load history:', e);
+        historyRecords = [];
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(historyRecords));
+        updateHistoryBadges();
+      } catch (e) {
+        console.error('Failed to save history:', e);
+        showToast('Storage almost full — export Backup (.json) and clear old records.');
+      }
+    }
+
+    function updateHistoryBadges() {
+      const count = historyRecords.length;
+      const hdr = document.getElementById('header-history-count');
+      const empBtn = document.getElementById('empty-history-btn');
+      const empCnt = document.getElementById('empty-history-count');
+      if (hdr) hdr.textContent = String(count);
+      if (empCnt) empCnt.textContent = String(count);
+      if (empBtn) empBtn.classList.toggle('hidden', count === 0);
+    }
+
+    /* AUDIO FEEDBACK (WEB AUDIO + HTML5 FALLBACK + BRANCH TONE) */
+    function buildBeepWavDataUri(freq = 880, durationSec = 0.14, wave = 'sine') {
+      const sampleRate = 22050;
+      const numSamples = Math.max(1, Math.floor(sampleRate * durationSec));
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+
+      const writeStr = (off, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        const env = Math.max(0, 1 - i / numSamples);
+        let sampleVal = Math.sin(2 * Math.PI * freq * t);
+        if (wave === 'square') sampleVal = sampleVal >= 0 ? 0.7 : -0.7;
+        else if (wave === 'triangle') sampleVal = 2 * Math.abs(2 * ((t * freq) % 1) - 1) - 1;
+        const pcm = Math.max(-1, Math.min(1, sampleVal * env * 0.65));
+        view.setInt16(44 + i * 2, pcm * 32767, true);
+      }
+
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return 'data:audio/wav;base64,' + btoa(binary);
+    }
+
+    function playFallbackWav(freq, durationMs, wave) {
+      try {
+        if (!fallbackAudioEl) fallbackAudioEl = new Audio();
+        fallbackAudioEl.src = buildBeepWavDataUri(freq, Math.max(0.06, durationMs / 1000), wave);
+        fallbackAudioEl.currentTime = 0;
+        fallbackAudioEl.play().catch(() => {});
       } catch (e) {}
     }
 
-    function showAlert(msg, kind = "ok") {
-      const box = document.getElementById("scanAlert");
-      box.className = "alert-box " + (kind === "ok" ? "alert-ok" : kind === "warn" ? "alert-warn" : "alert-err");
-      box.textContent = msg;
+    function ensureAudioContext() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx || audioCtx.state === 'closed') {
+        audioCtx = new AC();
+      }
+      return audioCtx;
     }
 
-    document.getElementById("manifestFile").addEventListener("change", function (e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (evt) {
-        const data = new Uint8Array(evt.target.result);
-        const wb = XLSX.read(data, { type: "array" });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-        const nextMap = {};
-        rows.forEach((r) => {
-          const code = String(r.PartNo || r.Part || r.Barcode || r.Code || Object.values(r)[0] || "").trim().toUpperCase();
-          const qtyVal = Number(r.Qty || r.Quantity || r.ExpectedQty || Object.values(r)[1] || 1);
-          if (code) {
-            nextMap[code] = (nextMap[code] || 0) + (isNaN(qtyVal) || qtyVal <= 0 ? 1 : qtyVal);
-          }
-        });
-        expectedMap = nextMap;
-        saveState();
-        updateManifestStatus();
-        renderAll();
-      };
-      reader.readAsArrayBuffer(file);
+    async function unlockAudio() {
+      if (state.muted) return null;
+      const ctx = ensureAudioContext();
+      if (!ctx) return null;
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+        try {
+          await ctx.resume();
+        } catch (e) {}
+      }
+      return ctx;
+    }
+
+    ['touchstart', 'pointerdown', 'click', 'keydown'].forEach(evt => {
+      document.addEventListener(evt, () => { unlockAudio(); }, { passive: true });
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) unlockAudio();
+    });
+    window.addEventListener('focus', () => {
+      unlockAudio();
     });
 
-    function updateManifestStatus() {
-      const keys = Object.keys(expectedMap);
-      document.getElementById("manifestStatus").textContent = keys.length
-        ? `Manifest loaded: ${keys.length} expected part codes.`
-        : "No manifest loaded. Scanning will log received barcodes directly.";
-    }
-
-    function clearManifest() {
-      expectedMap = {};
-      document.getElementById("manifestFile").value = "";
-      saveState();
-      updateManifestStatus();
-      renderAll();
-    }
-
-    function handleScanKey(e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        recordScan();
-      }
-    }
-
-    function recordScan(scannedOverride) {
-      const inputEl = document.getElementById("barcodeInput");
-      const qtyEl = document.getElementById("qtyInput");
-      const code = String(scannedOverride !== undefined ? scannedOverride : inputEl.value).trim().toUpperCase();
-      const qty = Math.max(1, parseInt(qtyEl.value, 10) || 1);
-      const vehicle = document.getElementById("vehicleNo").value.trim().toUpperCase();
-      const urgent = document.getElementById("urgentBranch").value;
-
-      if (!code) {
-        showAlert("Please scan or enter a barcode first.", "err");
-        playTone("err");
-        return;
-      }
-
-      const prevTotal = records
-        .filter((r) => r.code === code)
-        .reduce((acc, r) => acc + r.qty, 0);
-
-      const hasExpected = Object.prototype.hasOwnProperty.call(expectedMap, code);
-      const expectedQty = hasExpected ? expectedMap[code] : "-";
-      const newTotal = prevTotal + qty;
-
-      let status = "MATCHED";
-      let alertKind = "ok";
-      let tone = "ok";
-
-      if (hasExpected && newTotal > expectedQty) {
-        status = "EXCESS";
-        alertKind = "err";
-        tone = "err";
-      } else if (prevTotal > 0 && !hasExpected) {
-        status = "DUPLICATE";
-        alertKind = "warn";
-        tone = "warn";
-      } else if (!hasExpected && Object.keys(expectedMap).length > 0) {
-        status = "NOT IN MANIFEST";
-        alertKind = "warn";
-        tone = "warn";
-      } else if (prevTotal > 0 && hasExpected && newTotal <= expectedQty) {
-        status = "PARTIAL / REPEAT";
-        alertKind = "ok";
-        tone = "ok";
-      }
-
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
-      records.unshift({
-        id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        time: timeStr,
-        code,
-        qty,
-        expected: expectedQty,
-        status,
-        urgent: urgent || "-",
-        vehicle: vehicle || "-"
-      });
-
-      saveState();
-      renderAll();
-      playTone(tone);
-
-      const urgentText = urgent ? ` | URGENT: ${urgent}` : "";
-      showAlert(`${code} (Qty: ${qty}) — ${status}${urgentText}`, alertKind);
-
-      inputEl.value = "";
-      qtyEl.value = "1";
-      inputEl.focus();
-    }
-
-    function deleteRow(id) {
-      records = records.filter((r) => r.id !== id);
-      saveState();
-      renderAll();
-    }
-
-    function clearSession() {
-      if (!confirm("Clear all scanned items for this receiving session?")) return;
-      records = [];
-      saveState();
-      renderAll();
-      showAlert("Scanned session cleared.", "warn");
-    }
-
-    function renderAll() {
-      const tbody = document.getElementById("logBody");
-      tbody.innerHTML = "";
-
-      let totalQty = 0;
-      let dupCount = 0;
-      let urgentCount = 0;
-
-      records.forEach((r, idx) => {
-        totalQty += r.qty;
-        if (r.status === "DUPLICATE" || r.status === "EXCESS" || r.status === "NOT IN MANIFEST") {
-          dupCount += 1;
-        }
-        if (r.urgent && r.urgent !== "-") {
-          urgentCount += 1;
-        }
-
-        const badgeClass =
-          r.status === "MATCHED" || r.status === "PARTIAL / REPEAT"
-            ? "badge-ok"
-            : r.status === "EXCESS"
-            ? "badge-err"
-            : "badge-warn";
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${records.length - idx}</td>
-          <td>${r.time}</td>
-          <td><strong>${r.code}</strong></td>
-          <td><strong>${r.qty}</strong></td>
-          <td>${r.expected}</td>
-          <td><span class="badge ${badgeClass}">${r.status}</span></td>
-          <td>${r.urgent !== "-" ? `<span class="badge badge-warn">${r.urgent}</span>` : "-"}</td>
-          <td>${r.vehicle}</td>
-          <td><button type="button" class="outline" style="padding:4px 8px;font-size:12px;" onclick="deleteRow('${r.id}')">Del</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById("statLines").textContent = String(records.length);
-      document.getElementById("statQty").textContent = String(totalQty);
-      document.getElementById("statDup").textContent = String(dupCount);
-      document.getElementById("statUrgent").textContent = String(urgentCount);
-    }
-
-    function exportExcel() {
-      if (!records.length) {
-        showAlert("No scanned records to export.", "warn");
-        return;
-      }
-      const inv = document.getElementById("invoiceNo").value.trim() || "UNSPECIFIED";
-      const veh = document.getElementById("vehicleNo").value.trim() || "UNSPECIFIED";
-      const rows = records.map((r, i) => ({
-        SlNo: i + 1,
-        InvoiceNo: inv,
-        VehicleNo: veh,
-        Time: r.time,
-        BarcodeOrPart: r.code,
-        Qty: r.qty,
-        ExpectedQty: r.expected,
-        Status: r.status,
-        UrgentBranch: r.urgent
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "ReceivingScan");
-      XLSX.writeFile(wb, `Maruti_Spares_Receiving_${inv}.xlsx`);
-    }
-
-    function emailDiscrepancy() {
-      const inv = document.getElementById("invoiceNo").value.trim() || "N/A";
-      const veh = document.getElementById("vehicleNo").value.trim() || "N/A";
-      const issues = records.filter((r) => r.status !== "MATCHED" && r.status !== "PARTIAL / REPEAT");
-      const subject = encodeURIComponent(`Spares Receiving Discrepancy - Invoice ${inv} (${veh})`);
-      const lines = [
-        `Invoice No: ${inv}`,
-        `Vehicle No: ${veh}`,
-        `Total Scanned Lines: ${records.length}`,
-        `Discrepancy / Flagged Lines: ${issues.length}`,
-        "",
-        ...issues.map((r) => `- ${r.code} | Qty: ${r.qty} | Exp: ${r.expected} | Status: ${r.status} | Urgent: ${r.urgent}`)
-      ];
-      const body = encodeURIComponent(lines.join("\n"));
-      window.location.href = `mailto:sparesgdy@khivrajmotors.com?subject=${subject}&body=${body}`;
-    }
-
-    async function startCamera() {
-      if (!window.Html5Qrcode) {
-        showAlert("Scanner library failed to load. Check internet connection.", "err");
-        return;
-      }
-      if (html5QrCode) return;
-      html5QrCode = new Html5Qrcode("reader");
+    async function playTone(freq, durationMs, type = 'sine', delayMs = 0) {
+      if (state.muted) return;
       try {
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 250, height: 140 } },
-          (decodedText) => {
-            recordScan(decodedText);
-          },
-          () => {}
-        );
-        showAlert("Camera scanner started.", "ok");
-      } catch (err) {
-        showAlert("Camera permission blocked or unavailable. Use manual input.", "err");
-        html5QrCode = null;
+        const ctx = await unlockAudio();
+        if (!ctx || ctx.state !== 'running') {
+          setTimeout(() => playFallbackWav(freq, durationMs, type), delayMs);
+          return;
+        }
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const startTime = ctx.currentTime + delayMs / 1000;
+        const durSec = durationMs / 1000;
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.32, startTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + durSec);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + durSec + 0.02);
+      } catch (e) {
+        setTimeout(() => playFallbackWav(freq, durationMs, type), delayMs);
       }
     }
 
-    async function stopCamera() {
-      if (html5QrCode) {
+    function beepMatch() {
+      playTone(880, 90, 'sine', 0);
+      playTone(1320, 120, 'sine', 95);
+      if (navigator.vibrate) navigator.vibrate([40, 30, 50]);
+    }
+
+    function beepBranchAlert() {
+      playTone(1174.66, 95, 'triangle', 0);
+      playTone(1567.98, 95, 'triangle', 105);
+      playTone(1975.53, 120, 'triangle', 210);
+      playTone(1567.98, 150, 'sine', 340);
+      if (navigator.vibrate) navigator.vibrate([90, 45, 90, 45, 140]);
+    }
+
+    function testBranchAlertTone() {
+      if (state.muted) {
+        state.muted = false;
+        saveState();
+        updateSoundUI();
+      }
+      beepBranchAlert();
+      showToast('🏢 Branch Alert Tone played ✓');
+    }
+
+    function beepWarning() {
+      playTone(260, 180, 'sawtooth', 0);
+      playTone(190, 220, 'sawtooth', 190);
+      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+    }
+
+    function beepDelete() {
+      playTone(440, 80, 'triangle', 0);
+      playTone(300, 100, 'triangle', 85);
+    }
+
+    function getBranchSplitBadgeText(partNumber) {
+      const sp = state.branchSplits && state.branchSplits[partNumber];
+      if (!sp) return '';
+      const active = BRANCHES.filter(b => (Number(sp[b]) || 0) > 0).map(b => `${b}: ${sp[b]}`);
+      return active.join(', ');
+    }
+
+    function getBoxBranchSplitSummary(containerNo) {
+      const boxParts = state.items.filter(i => i.containerNo === containerNo);
+      const alerts = [];
+      boxParts.forEach(p => {
+        const txt = getBranchSplitBadgeText(p.partNumber);
+        if (txt) alerts.push(`${p.partNumber} (${txt})`);
+      });
+      return alerts.join(' • ');
+    }
+
+    function toggleSound() {
+      state.muted = !state.muted;
+      saveState();
+      updateSoundUI();
+      if (!state.muted) beepMatch();
+    }
+
+    function updateSoundUI() {
+      const icon = document.getElementById('sound-icon');
+      if (icon) icon.textContent = state.muted ? '🔇' : '🔊';
+    }
+
+    /* OPERATOR, VEHICLE NUMBERS & TIMER */
+    function onOperatorNameInput(val) {
+      state.operatorName = val;
+      updateOperatorUI();
+      saveState();
+    }
+
+    function onInvoiceVehicleInput(val) {
+      state.invoiceVehicleNo = String(val || '').toUpperCase();
+      updateVehicleUI();
+      saveState();
+    }
+
+    function onReceivedVehicleInput(val) {
+      state.receivedVehicleNo = String(val || '').toUpperCase();
+      updateVehicleUI();
+      saveState();
+    }
+
+    function getVehicleMatchStatus() {
+      const inv = (state.invoiceVehicleNo || '').replace(/\s+/g, '').toUpperCase();
+      const rec = (state.receivedVehicleNo || '').replace(/\s+/g, '').toUpperCase();
+      if (!inv && !rec) return 'EMPTY';
+      if (!inv || !rec) return 'PARTIAL';
+      return inv === rec ? 'MATCHED' : 'MISMATCH';
+    }
+
+    function updateVehicleUI() {
+      const invInp = document.getElementById('invoice-vehicle-input');
+      const recInp = document.getElementById('received-vehicle-input');
+      const badge = document.getElementById('vehicle-match-badge');
+      if (invInp && invInp.value !== (state.invoiceVehicleNo || '')) invInp.value = state.invoiceVehicleNo || '';
+      if (recInp && recInp.value !== (state.receivedVehicleNo || '')) recInp.value = state.receivedVehicleNo || '';
+      if (!badge) return;
+
+      const st = getVehicleMatchStatus();
+      if (st === 'MATCHED') {
+        badge.textContent = '✓ Match';
+        badge.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0 bg-emerald-500 text-slate-950';
+      } else if (st === 'MISMATCH') {
+        badge.textContent = '⚠ Diff';
+        badge.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0 bg-rose-500 text-white';
+      } else {
+        badge.className = 'hidden px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0';
+      }
+    }
+
+    function updateOperatorUI() {
+      const inp = document.getElementById('operator-name-input');
+      const badge = document.getElementById('operator-required-badge');
+      if (inp && inp.value !== state.operatorName) inp.value = state.operatorName;
+      if (badge) badge.classList.toggle('hidden', state.operatorName.trim().length > 0);
+      updateVehicleUI();
+    }
+
+    function getElapsedMs() {
+      let ms = state.timer.accumulatedMs || 0;
+      if (state.timer.status === 'running' && state.timer.lastResumedMs) {
+        ms += Math.max(0, Date.now() - state.timer.lastResumedMs);
+      }
+      return ms;
+    }
+
+    function formatDuration(ms) {
+      const sec = Math.floor(ms / 1000);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatTimeShort(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '—';
+      return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function ensureTimerStarted() {
+      if (state.timer.status === 'idle') {
+        state.timer.startTimeISO = new Date().toISOString();
+        state.timer.status = 'running';
+        state.timer.lastResumedMs = Date.now();
+        state.timer.endTimeISO = null;
+        updateTimerUI();
+      } else if (state.timer.status === 'paused' || state.timer.status === 'finished') {
+        state.timer.status = 'running';
+        state.timer.lastResumedMs = Date.now();
+        state.timer.endTimeISO = null;
+        updateTimerUI();
+      }
+    }
+
+    function handleTimerPrimary() {
+      if (state.timer.status === 'idle' || state.timer.status === 'finished') {
+        if (!state.timer.startTimeISO) state.timer.startTimeISO = new Date().toISOString();
+        state.timer.status = 'running';
+        state.timer.lastResumedMs = Date.now();
+        state.timer.endTimeISO = null;
+      } else if (state.timer.status === 'running') {
+        state.timer.accumulatedMs = getElapsedMs();
+        state.timer.lastResumedMs = null;
+        state.timer.status = 'paused';
+      } else if (state.timer.status === 'paused') {
+        state.timer.status = 'running';
+        state.timer.lastResumedMs = Date.now();
+      }
+      saveState();
+      updateTimerUI();
+    }
+
+    function handleTimerFinish() {
+      if (state.timer.status === 'running') {
+        state.timer.accumulatedMs = getElapsedMs();
+        state.timer.lastResumedMs = null;
+      }
+      state.timer.status = 'finished';
+      state.timer.endTimeISO = new Date().toISOString();
+      saveState();
+      updateTimerUI();
+      showToast('Timer finished ✓');
+    }
+
+    function updateTimerUI() {
+      const disp = document.getElementById('timer-display');
+      const dot = document.getElementById('timer-dot');
+      const btn = document.getElementById('btn-timer-primary');
+      const fin = document.getElementById('btn-timer-finish');
+      const st = document.getElementById('start-time-display');
+      const et = document.getElementById('end-time-display');
+
+      if (disp) disp.textContent = formatDuration(getElapsedMs());
+      if (st) st.textContent = state.timer.startTimeISO ? formatTimeShort(state.timer.startTimeISO) : 'Not started';
+      if (et) et.textContent = state.timer.endTimeISO ? formatTimeShort(state.timer.endTimeISO) : '—';
+
+      if (state.timer.status === 'running') {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        if (btn) btn.textContent = 'Pause';
+        if (fin) fin.classList.remove('hidden');
+      } else if (state.timer.status === 'paused') {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        if (btn) btn.textContent = 'Resume';
+        if (fin) fin.classList.remove('hidden');
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        if (btn) btn.textContent = 'Start';
+        if (fin) fin.classList.add('hidden');
+      }
+    }
+
+    setInterval(() => {
+      if (state.timer.status === 'running') updateTimerUI();
+    }, 1000);
+
+    /* EXCEL UPLOAD & PARSING */
+    function triggerFileUpload() {
+      const inp = document.getElementById('excel-file-input');
+      if (inp) inp.click();
+    }
+
+    function normalizeHeader(h) {
+      return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function cleanIdString(val) {
+      if (val === null || val === undefined) return '';
+      if (typeof val === 'number') {
+        return Number.isInteger(val) ? String(val) : String(Math.round(val));
+      }
+      const s = String(val).trim();
+      if (/^[0-9]+(\.[0-9]+)?e\+[0-9]+$/i.test(s)) {
+        const n = Number(s);
+        if (isFinite(n)) return String(Math.round(n));
+      }
+      return s;
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library not loaded. Check internet & reload.');
+        beepWarning();
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
         try {
-          await html5QrCode.stop();
-          await html5QrCode.clear();
-        } catch (e) {}
-        html5QrCode = null;
-        showAlert("Camera stopped.", "warn");
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: true, defval: '' });
+          const items = parseMarutiRows(rawRows);
+
+          if (!items || items.length === 0) {
+            showToast('No valid Part Number / Container No. rows found.');
+            beepWarning();
+            return;
+          }
+
+          if (state.items.length > 0) {
+            pendingUploadData = { fileName: file.name, items };
+            openConfirmModal('replace-upload');
+          } else {
+            applyNewShipment(file.name, items);
+          }
+        } catch (err) {
+          console.error('Excel Parse Error:', err);
+          showToast('Error reading Excel file. Try saving as .xlsx.');
+          beepWarning();
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function parseMarutiRows(rawRows) {
+      let headerIdx = -1;
+      let colMap = {};
+      const scanLimit = Math.min(rawRows.length, 25);
+
+      for (let r = 0; r < scanLimit; r++) {
+        const row = rawRows[r];
+        if (!Array.isArray(row)) continue;
+        const norm = row.map(normalizeHeader);
+        const partIdx = norm.findIndex(c => ['partnumber', 'partno', 'part'].includes(c));
+        const contIdx = norm.findIndex(c => ['containerno', 'container', 'boxno', 'box'].includes(c));
+
+        if (partIdx !== -1 && contIdx !== -1) {
+          headerIdx = r;
+          colMap = {
+            srlNo: norm.findIndex(c => ['srlno', 'slno', 'srno', 'sno'].includes(c)),
+            partNumber: partIdx,
+            partDesc: norm.findIndex(c => ['partdescription', 'description', 'partdesc'].includes(c)),
+            batchNum: norm.findIndex(c => ['batchnum', 'batchno', 'batch'].includes(c)),
+            invoiceNumber: norm.findIndex(c => ['invoicenumber', 'invoiceno', 'invno'].includes(c)),
+            invoiceDate: norm.findIndex(c => ['invoicedate', 'invdate'].includes(c)),
+            containerNo: contIdx,
+            shipLpNo: norm.findIndex(c => ['shiplpno', 'lpno'].includes(c)),
+            invoicedQty: norm.findIndex(c => ['invoicedqty', 'invqty', 'qty'].includes(c)),
+            defaultBinLoc: norm.findIndex(c => ['defaultbinloc', 'defaultbin', 'binloc', 'bin'].includes(c))
+          };
+          if (colMap.srlNo === -1) delete colMap.srlNo;
+          if (colMap.partDesc === -1) delete colMap.partDesc;
+          if (colMap.batchNum === -1) delete colMap.batchNum;
+          if (colMap.invoiceNumber === -1) delete colMap.invoiceNumber;
+          if (colMap.invoiceDate === -1) delete colMap.invoiceDate;
+          if (colMap.shipLpNo === -1) delete colMap.shipLpNo;
+          if (colMap.invoicedQty === -1) colMap.invoicedQty = 0;
+          if (colMap.defaultBinLoc === -1) delete colMap.defaultBinLoc;
+          break;
+        }
+      }
+
+      if (headerIdx === -1) return [];
+
+      const items = [];
+      for (let r = headerIdx + 1; r < rawRows.length; r++) {
+        const row = rawRows[r];
+        if (!row || row.length === 0) continue;
+
+        const partNumber = cleanIdString(row[colMap.partNumber]);
+        const containerNo = cleanIdString(row[colMap.containerNo]);
+
+        if (!partNumber || !containerNo) continue;
+        if (partNumber.toLowerCase().includes('total') || containerNo.toLowerCase().includes('total')) continue;
+
+        const qtyRaw = row[colMap.invoicedQty];
+        const invoicedQty = Math.max(0, Math.round(Number(String(qtyRaw || '0').replace(/,/g, '')) || 0));
+
+        items.push({
+          id: 'row_' + items.length + '_' + Date.now(),
+          srlNo: colMap.srlNo !== undefined ? cleanIdString(row[colMap.srlNo]) : String(items.length + 1),
+          partNumber,
+          partDesc: colMap.partDesc !== undefined ? String(row[colMap.partDesc] || '').trim() : '',
+          batchNum: colMap.batchNum !== undefined ? cleanIdString(row[colMap.batchNum]) : '',
+          invoiceNumber: colMap.invoiceNumber !== undefined ? cleanIdString(row[colMap.invoiceNumber]) : '',
+          invoiceDate: colMap.invoiceDate !== undefined ? String(row[colMap.invoiceDate] || '').trim() : '',
+          containerNo,
+          shipLpNo: colMap.shipLpNo !== undefined ? cleanIdString(row[colMap.shipLpNo]) : '',
+          invoicedQty,
+          defaultBinLoc: colMap.defaultBinLoc !== undefined ? String(row[colMap.defaultBinLoc] || '').trim() : '',
+          receivedQty: null,
+          damagedQty: 0,
+          remarks: '',
+          checkedBy: '',
+          checkedAtISO: null
+        });
+      }
+      return items;
+    }
+
+    function loadDemoData() {
+      const demoRows = [
+        { srlNo: '1', containerNo: '140013599633', partNumber: '72322M58R10', partDesc: 'LINING,FRONT FENDER,L', invoicedQty: 1, defaultBinLoc: 'LINING RAC' },
+        { srlNo: '2', containerNo: '140013599633', partNumber: '72460M72R00', partDesc: 'ABSORBER COMP,FR BUMPER LOWER', invoicedQty: 1, defaultBinLoc: 'BS49E01' },
+        { srlNo: '3', containerNo: '140013599633', partNumber: '72480M54T00', partDesc: 'LINING COMP,FRONT FENDER,L', invoicedQty: 2, defaultBinLoc: 'LININGRACK' },
+        { srlNo: '4', containerNo: '140013599633', partNumber: '77260M66R12-5PK', partDesc: 'GUARD ASSY RR FENDER SPLASH LH', invoicedQty: 2, defaultBinLoc: 'BS48F01' },
+        { srlNo: '5', containerNo: '140013599636', partNumber: '69100M69R12', partDesc: 'PANEL ASSY,BACK DOOR', invoicedQty: 1, defaultBinLoc: 'BSFLOOR' },
+        { srlNo: '6', containerNo: '140013599637', partNumber: '68002M55U00', partDesc: 'PANEL ASSY,FRONT DOOR,L', invoicedQty: 1, defaultBinLoc: 'BSFLOOR' },
+        { srlNo: '7', containerNo: '140013599638', partNumber: '57611M73R10', partDesc: 'PANEL FRONT FENDER R', invoicedQty: 4, defaultBinLoc: 'BSFLOOR' },
+        { srlNo: '8', containerNo: '140013599639', partNumber: '57300M55U00', partDesc: 'PANEL COMP,FRONT HOOD', invoicedQty: 1, defaultBinLoc: 'BSFLOOR' },
+        { srlNo: '9', containerNo: '140013599640', partNumber: '71721M74T00-5PK', partDesc: 'BUMPER,FRONT LOWER', invoicedQty: 1, defaultBinLoc: 'BUMPERRACK' },
+        { srlNo: '10', containerNo: '140013599641', partNumber: '65700M82R00', partDesc: 'PANEL ASSY TRUNK LID', invoicedQty: 1, defaultBinLoc: 'BS20B01' },
+        { srlNo: '11', containerNo: '140013599724', partNumber: '16510M65L10', partDesc: 'FILTER ASSY,OIL', invoicedQty: 50, defaultBinLoc: 'FMRACK' },
+        { srlNo: '12', containerNo: '140013599725', partNumber: '16510M65L10', partDesc: 'FILTER ASSY,OIL', invoicedQty: 50, defaultBinLoc: 'FMRACK' }
+      ].map((r, i) => ({
+        id: 'demo_' + i + '_' + Date.now(),
+        batchNum: 'B2612',
+        invoiceNumber: '9003172490',
+        invoiceDate: '19/12/2026',
+        shipLpNo: '305672745987',
+        receivedQty: null,
+        damagedQty: 0,
+        remarks: '',
+        checkedBy: '',
+        checkedAtISO: null,
+        ...r
+      }));
+
+      applyNewShipment('Demo_Maruti_Spares.xlsx', demoRows);
+    }
+
+    function applyNewShipment(fileName, items) {
+      stopCameraTab1();
+      stopCameraTab2();
+
+      if (state.items.length > 0 && state.fileName) {
+        archiveCurrentSession(true);
+      }
+
+      const boxes = {};
+      items.forEach(it => {
+        if (!boxes[it.containerNo]) {
+          boxes[it.containerNo] = {
+            containerNo: it.containerNo,
+            invoiceNo: it.invoiceNumber || '',
+            shipLpNo: it.shipLpNo || '',
+            scanCount: 0,
+            firstScannedAt: null,
+            firstScannedBy: '',
+            excessCount: 0,
+            excessTimestamps: []
+          };
+        }
+      });
+
+      state.sessionId = fileName ? ('sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)) : '';
+      state.fileName = fileName;
+      state.items = items;
+      state.boxes = boxes;
+      state.unmatchedScans = [];
+      state.invoiceVehicleNo = '';
+      state.receivedVehicleNo = '';
+      state.currentTab = 'box';
+      state.boxFilter = 'ALL';
+      state.boxSearch = '';
+      state.selectedBox = Object.keys(boxes)[0] || '';
+      state.partBulkFilter = 'ALL';
+      state.partBulkSearch = '';
+      state.expandedBulkParts = {};
+      state.branchSplits = {};
+      state.expandedSplits = {};
+      state.timer = {
+        status: 'idle',
+        startTimeISO: null,
+        endTimeISO: null,
+        accumulatedMs: 0,
+        lastResumedMs: null
+      };
+
+      hideScanBanner();
+      saveState();
+      renderApp();
+      if (items.length > 0) {
+        showToast(`Loaded ${items.length} parts across ${Object.keys(boxes).length} boxes ✓`);
+        beepMatch();
       }
     }
 
-    loadSaved();
-  </script>
-</body>
-</html>
+    /* TAB 1: BOX SCANNING */
+    function handleBoxScanSubmit(event) {
+      event.preventDefault();
+      const inp = document.getElementById('box-scan-input');
+      const code = cleanIdString(inp.value);
+      if (!code) return;
+      processBoxScan(code);
+      inp.value = '';
+      inp.focus();
+    }
+
+    function clearBoxInput() {
+      const inp = document.getElementById('box-scan-input');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+    }
+
+    function processBoxScan(rawCode) {
+      const code = cleanIdString(rawCode);
+      if (!code) return;
+
+      ensureTimerStarted();
+      const person = state.operatorName.trim() || 'Unassigned';
+      const nowISO = new Date().toISOString();
+
+      const box = state.boxes[code];
+      if (!box) {
+        const unmatchedEntry = {
+          id: 'unm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          code,
+          scannedAt: nowISO,
+          scannedBy: person
+        };
+        state.unmatchedScans.unshift(unmatchedEntry);
+        saveState();
+        beepWarning();
+
+        showScanBanner({
+          type: 'unmatched',
+          title: `⚠️ UNMATCHED BARCODE: ${code}`,
+          detail: 'Not found in uploaded Excel file. Tap below to delete if scanned by mistake.',
+          actions: [
+            {
+              label: '🗑️ Delete Unmatched Scan',
+              cls: 'bg-white text-amber-900 hover:bg-amber-50',
+              onClick: `deleteUnmatchedScan('${unmatchedEntry.id}', true)`
+            }
+          ]
+        });
+
+        renderBoxTab();
+        return;
+      }
+
+      if (box.scanCount === 0) {
+        box.scanCount = 1;
+        box.firstScannedAt = nowISO;
+        box.firstScannedBy = person;
+        box.excessCount = 0;
+        box.excessTimestamps = [];
+
+        const boxParts = state.items.filter(i => i.containerNo === code);
+        let autoMatchedMsg = '';
+        let hasBranchSplit = false;
+
+        if (boxParts.length === 1) {
+          const singlePart = boxParts[0];
+          singlePart.receivedQty = singlePart.invoicedQty;
+          singlePart.checkedBy = person;
+          singlePart.checkedAtISO = nowISO;
+          const splitText = getBranchSplitBadgeText(singlePart.partNumber);
+          if (splitText) {
+            hasBranchSplit = true;
+            autoMatchedMsg = ` • Single Part (${singlePart.partNumber}: ${singlePart.invoicedQty}) Auto-Matched!`;
+          } else {
+            autoMatchedMsg = ` • Single Part (${singlePart.partNumber}: ${singlePart.invoicedQty}) Auto-Matched ✓`;
+          }
+        }
+
+        const boxSplitAlerts = getBoxBranchSplitSummary(code);
+        if (boxSplitAlerts) hasBranchSplit = true;
+
+        saveState();
+
+        const safeCode = escapeHtml(code).replace(/'/g, "\\'");
+        if (hasBranchSplit) {
+          beepBranchAlert();
+          showScanBanner({
+            type: 'branch',
+            title: `🏢 URGENT BRANCH SPLIT! MATCHED: ${code}`,
+            detail: `Scanned by ${person} at ${formatTimeShort(nowISO)}${autoMatchedMsg} • Urgent Allocation: ${boxSplitAlerts}`,
+            actions: [
+              {
+                label: '↩️ Undo / Delete Scan',
+                cls: 'bg-white text-amber-950 hover:bg-amber-50',
+                onClick: `deleteFullBoxScan('${safeCode}', true)`
+              }
+            ]
+          });
+        } else {
+          beepMatch();
+          showScanBanner({
+            type: 'matched',
+            title: `✓ MATCHED: ${code} — READY FOR NEXT BOX →`,
+            detail: `Scanned by ${person} at ${formatTimeShort(nowISO)}${autoMatchedMsg}`,
+            actions: [
+              {
+                label: '↩️ Undo / Delete Scan',
+                cls: 'bg-white text-rose-700 hover:bg-rose-50',
+                onClick: `deleteFullBoxScan('${safeCode}', true)`
+              }
+            ]
+          });
+        }
+      } else {
+        box.scanCount += 1;
+        box.excessCount += 1;
+        box.excessTimestamps.push(nowISO);
+        saveState();
+        beepWarning();
+
+        const safeCode = escapeHtml(code).replace(/'/g, "\\'");
+        showScanBanner({
+          type: 'excess',
+          title: `⚠️ EXCESS BOX (+${box.excessCount})! ALREADY SCANNED`,
+          detail: `Container ${code} was already scanned at ${formatTimeShort(box.firstScannedAt)}.`,
+          actions: [
+            {
+              label: '↩️ Reset Excess Only',
+              cls: 'bg-amber-300 text-slate-950 hover:bg-amber-200',
+              onClick: `resetBoxExcessOnly('${safeCode}', true)`
+            },
+            {
+              label: '🗑️ Delete Full Scan',
+              cls: 'bg-white text-rose-700 hover:bg-rose-50',
+              onClick: `deleteFullBoxScan('${safeCode}', true)`
+            }
+          ]
+        });
+      }
+
+      renderBoxTab();
+    }
+
+    function showScanBanner({ type, title, detail, actions = [] }) {
+      const banner = document.getElementById('scan-feedback-banner');
+      const titleEl = document.getElementById('sfb-title');
+      const detailEl = document.getElementById('sfb-detail');
+      const actionsEl = document.getElementById('sfb-actions');
+
+      const styles = {
+        matched: 'bg-emerald-600 text-white border-emerald-700',
+        branch: 'bg-amber-500 text-slate-950 border-amber-700',
+        excess: 'bg-rose-600 text-white border-rose-800',
+        unmatched: 'bg-amber-600 text-white border-amber-800'
+      };
+
+      banner.className = `rounded-2xl p-3.5 shadow-md border-2 transition-all ${styles[type] || styles.matched}`;
+      titleEl.textContent = title;
+      detailEl.textContent = detail;
+      actionsEl.innerHTML = actions.map(a => `
+        <button type="button" onclick="${a.onClick}"
+          class="min-h-[36px] px-3 rounded-xl font-extrabold text-xs shadow-sm active:scale-95 transition ${a.cls}">
+          ${a.label}
+        </button>
+      `).join('');
+    }
+
+    function hideScanBanner() {
+      const banner = document.getElementById('scan-feedback-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function deleteFullBoxScan(containerNo, instant = false) {
+      if (!instant) {
+        openConfirmModal('delete-box-scan', containerNo);
+        return;
+      }
+      const box = state.boxes[containerNo];
+      if (!box) return;
+      box.scanCount = 0;
+      box.firstScannedAt = null;
+      box.firstScannedBy = '';
+      box.excessCount = 0;
+      box.excessTimestamps = [];
+      saveState();
+      beepDelete();
+      hideScanBanner();
+      renderApp();
+      showToast(`Deleted scan for ${containerNo} — reset to Pending ✓`);
+    }
+
+    function resetBoxExcessOnly(containerNo, instant = false) {
+      if (!instant) {
+        openConfirmModal('reset-box-excess', containerNo);
+        return;
+      }
+      const box = state.boxes[containerNo];
+      if (!box) return;
+      box.scanCount = box.firstScannedAt ? 1 : 0;
+      box.excessCount = 0;
+      box.excessTimestamps = [];
+      saveState();
+      beepDelete();
+      hideScanBanner();
+      renderApp();
+      showToast(`Reset excess scans for ${containerNo} — kept as Matched ✓`);
+    }
+
+    function deleteUnmatchedScan(id, instant = false) {
+      if (!instant) {
+        openConfirmModal('delete-unmatched', id);
+        return;
+      }
+      const idx = state.unmatchedScans.findIndex(u => u.id === id);
+      if (idx === -1) return;
+      const removed = state.unmatchedScans.splice(idx, 1)[0];
+      saveState();
+      beepDelete();
+      hideScanBanner();
+      renderApp();
+      showToast(`Deleted unmatched scan: ${removed.code} ✓`);
+    }
+
+    function setBoxFilter(filter) {
+      state.boxFilter = filter;
+      saveState();
+      renderBoxTab();
+    }
+
+    function onBoxSearchInput(val) {
+      state.boxSearch = val;
+      renderBoxTab();
+    }
+
+    function getBoxStats() {
+      const boxList = Object.values(state.boxes);
+      let matched = 0, pending = 0, excess = 0;
+      boxList.forEach(b => {
+        if (b.scanCount === 0) pending++;
+        else if (b.excessCount > 0) excess++;
+        else matched++;
+      });
+      return {
+        total: boxList.length,
+        matched,
+        pending,
+        excess,
+        unmatched: state.unmatchedScans.length
+      };
+    }
+
+    function renderBoxTab() {
+      const stats = getBoxStats();
+      document.getElementById('kpi-box-total').textContent = stats.total;
+      document.getElementById('kpi-box-matched').textContent = stats.matched;
+      document.getElementById('kpi-box-pending').textContent = stats.pending;
+      document.getElementById('kpi-box-excess').textContent = stats.excess;
+      document.getElementById('kpi-box-unmatched').textContent = stats.unmatched;
+
+      ['ALL', 'MATCHED', 'PENDING', 'EXCESS', 'UNMATCHED'].forEach(f => {
+        const btn = document.getElementById('bfilter-' + f);
+        if (!btn) return;
+        btn.className = state.boxFilter === f
+          ? 'min-h-[34px] px-3 rounded-xl text-xs font-extrabold shrink-0 transition bg-maruti-800 text-white'
+          : 'min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+
+      const q = (state.boxSearch || '').trim().toLowerCase();
+
+      const unmSection = document.getElementById('unmatched-scans-section');
+      const unmListEl = document.getElementById('unmatched-scans-list');
+      const filteredUnmatched = state.unmatchedScans.filter(u => !q || u.code.toLowerCase().includes(q));
+
+      if ((state.boxFilter === 'ALL' || state.boxFilter === 'UNMATCHED') && filteredUnmatched.length > 0) {
+        unmSection.classList.remove('hidden');
+        document.getElementById('unmatched-count-pill').textContent = `${filteredUnmatched.length} item(s)`;
+        unmListEl.innerHTML = filteredUnmatched.map(u => `
+          <div class="bg-amber-50 rounded-2xl border-2 border-amber-300 p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-mono font-black text-sm text-amber-950 break-all">${escapeHtml(u.code)}</div>
+              <div class="text-[11px] text-amber-800">Scanned at ${formatTimeShort(u.scannedAt)} by ${escapeHtml(u.scannedBy)}</div>
+            </div>
+            <button type="button" onclick="deleteUnmatchedScan('${u.id}')"
+              class="min-h-[36px] px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-extrabold text-xs shrink-0 transition">
+              🗑️ Delete
+            </button>
+          </div>
+        `).join('');
+      } else {
+        unmSection.classList.add('hidden');
+      }
+
+      const listEl = document.getElementById('box-list-container');
+      if (state.boxFilter === 'UNMATCHED') {
+        listEl.innerHTML = filteredUnmatched.length === 0
+          ? `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">No unmatched barcode scans.</div>`
+          : '';
+        return;
+      }
+
+      const boxMeta = {};
+      state.items.forEach(it => {
+        if (!boxMeta[it.containerNo]) boxMeta[it.containerNo] = { partsCount: 0, totalQty: 0 };
+        boxMeta[it.containerNo].partsCount += 1;
+        boxMeta[it.containerNo].totalQty += it.invoicedQty;
+      });
+
+      const boxes = Object.values(state.boxes).filter(b => {
+        if (state.boxFilter === 'MATCHED' && !(b.scanCount === 1 && b.excessCount === 0)) return false;
+        if (state.boxFilter === 'PENDING' && b.scanCount > 0) return false;
+        if (state.boxFilter === 'EXCESS' && b.excessCount === 0) return false;
+        if (!q) return true;
+        return (
+          b.containerNo.toLowerCase().includes(q) ||
+          (b.invoiceNo || '').toLowerCase().includes(q) ||
+          (b.shipLpNo || '').toLowerCase().includes(q)
+        );
+      });
+
+      if (boxes.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">No boxes match this filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = boxes.map(b => {
+        const meta = boxMeta[b.containerNo] || { partsCount: 0, totalQty: 0 };
+        const isMatched = b.scanCount === 1 && b.excessCount === 0;
+        const isExcess = b.excessCount > 0;
+        const branchAlert = getBoxBranchSplitSummary(b.containerNo);
+        const safeCode = escapeHtml(b.containerNo).replace(/'/g, "\\'");
+
+        let borderCls = branchAlert ? 'border-amber-400' : 'border-slate-200';
+        let badgeHtml = `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-extrabold">PENDING</span>`;
+        if (isMatched) {
+          borderCls = branchAlert ? 'border-amber-400' : 'border-emerald-400';
+          badgeHtml = `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold">MATCHED ✓</span>`;
+        } else if (isExcess) {
+          borderCls = 'border-rose-500';
+          badgeHtml = `<span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-extrabold">EXCESS (+${b.excessCount}) ⚠️</span>`;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl border-2 ${borderCls} p-3.5 shadow-xs space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-mono font-black text-base text-maruti-900 break-all">${escapeHtml(b.containerNo)}</div>
+                <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 mt-0.5">
+                  <span>Inv: <strong class="font-mono text-slate-700">${escapeHtml(b.invoiceNo || '—')}</strong></span>
+                  <span>Parts: <strong class="text-slate-700">${meta.partsCount}</strong></span>
+                  <span>Total Qty: <strong class="text-slate-700">${meta.totalQty}</strong></span>
+                </div>
+              </div>
+              <div class="shrink-0">${badgeHtml}</div>
+            </div>
+
+            ${branchAlert ? `
+              <div class="bg-amber-100 border border-amber-400 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold text-amber-950">
+                🏢 BRANCH SPLIT: ${escapeHtml(branchAlert)}
+              </div>
+            ` : ''}
+
+            ${b.scanCount > 0 ? `
+              <div class="text-[11px] text-slate-600 bg-slate-50 rounded-xl px-2.5 py-1.5 border border-slate-200">
+                1st Scan: <strong class="font-mono">${formatTimeShort(b.firstScannedAt)}</strong> by <strong>${escapeHtml(b.firstScannedBy)}</strong>
+                ${isExcess ? `<div class="text-rose-700 font-bold mt-0.5">Excess Scans (${b.excessCount}): ${b.excessTimestamps.map(formatTimeShort).join(', ')}</div>` : ''}
+              </div>
+            ` : ''}
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <button type="button" onclick="openBoxInPartSheet('${safeCode}')"
+                class="min-h-[36px] px-3 rounded-xl bg-maruti-50 hover:bg-maruti-100 text-maruti-800 border border-maruti-800/20 font-extrabold text-xs transition">
+                View Parts →
+              </button>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${isExcess ? `
+                  <button type="button" onclick="resetBoxExcessOnly('${safeCode}')"
+                    class="min-h-[36px] px-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold text-xs transition">
+                    ↩️ Reset Excess Only
+                  </button>
+                ` : ''}
+                ${b.scanCount > 0 ? `
+                  <button type="button" onclick="deleteFullBoxScan('${safeCode}')"
+                    class="min-h-[36px] px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs transition">
+                    🗑️ Delete Scan
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* CAMERA SCANNERS */
+    async function toggleCameraTab1() {
+      if (isCameraTab1Running) await stopCameraTab1();
+      else await startCameraTab1();
+    }
+
+    async function startCameraTab1() {
+      await unlockAudio();
+      if (isCameraTab2Running) await stopCameraTab2();
+      const wrapper = document.getElementById('camera-wrapper-tab1');
+      const label = document.getElementById('camera-btn-label-tab1');
+      const torchBtn = document.getElementById('btn-torch-tab1');
+
+      const config = { fps: 12, qrbox: { width: 260, height: 140 }, aspectRatio: 1.5 };
+      const onSuccess = (decodedText) => {
+        const now = Date.now();
+        if (decodedText === lastScanCodeTab1 && now - lastScanTimeTab1 < 2000) return;
+        lastScanCodeTab1 = decodedText;
+        lastScanTimeTab1 = now;
+        processBoxScan(decodedText);
+      };
+
+      try {
+        wrapper.classList.remove('hidden');
+        if (!html5QrCodeTab1) html5QrCodeTab1 = new Html5Qrcode('qr-reader');
+
+        try {
+          await html5QrCodeTab1.start({ facingMode: 'environment' }, config, onSuccess, () => {});
+        } catch (err1) {
+          const devices = await Html5Qrcode.getCameras();
+          if (devices && devices.length > 0) {
+            const backCam = devices.find(d => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1];
+            await html5QrCodeTab1.start(backCam.id, config, onSuccess, () => {});
+          } else {
+            throw err1;
+          }
+        }
+
+        isCameraTab1Running = true;
+        label.textContent = 'Stop Camera Scanner';
+        if (torchBtn) torchBtn.classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        wrapper.classList.add('hidden');
+        showToast('Camera unavailable. On iPad: Settings > Safari > Camera > Allow.');
+        beepWarning();
+      }
+    }
+
+    async function stopCameraTab1() {
+      const wrapper = document.getElementById('camera-wrapper-tab1');
+      const label = document.getElementById('camera-btn-label-tab1');
+      const torchBtn = document.getElementById('btn-torch-tab1');
+      if (html5QrCodeTab1 && isCameraTab1Running) {
+        try { await html5QrCodeTab1.stop(); } catch (e) {}
+      }
+      isCameraTab1Running = false;
+      isTorchOn = false;
+      if (wrapper) wrapper.classList.add('hidden');
+      if (label) label.textContent = 'Start Rear Camera Scanner';
+      if (torchBtn) torchBtn.classList.add('hidden');
+    }
+
+    async function toggleTorchTab1() {
+      if (!html5QrCodeTab1 || !isCameraTab1Running) return;
+      try {
+        isTorchOn = !isTorchOn;
+        await html5QrCodeTab1.applyVideoConstraints({ advanced: [{ torch: isTorchOn }] });
+        showToast(isTorchOn ? 'Torch ON 🔦' : 'Torch OFF');
+      } catch (e) {
+        isTorchOn = false;
+        showToast('Torch not supported on this device');
+      }
+    }
+
+    async function toggleCameraTab2() {
+      if (isCameraTab2Running) await stopCameraTab2();
+      else await startCameraTab2();
+    }
+
+    async function startCameraTab2() {
+      await unlockAudio();
+      if (isCameraTab1Running) await stopCameraTab1();
+      const wrapper = document.getElementById('camera-wrapper-tab2');
+      const label = document.getElementById('camera-btn-label-tab2');
+
+      const config = { fps: 12, qrbox: { width: 260, height: 140 }, aspectRatio: 1.5 };
+      const onSuccess = (decodedText) => {
+        const now = Date.now();
+        if (decodedText === lastScanCodeTab2 && now - lastScanTimeTab2 < 2000) return;
+        lastScanCodeTab2 = decodedText;
+        lastScanTimeTab2 = now;
+        openBoxByCodeTab2(decodedText);
+      };
+
+      try {
+        wrapper.classList.remove('hidden');
+        if (!html5QrCodeTab2) html5QrCodeTab2 = new Html5Qrcode('qr-reader-tab2');
+
+        try {
+          await html5QrCodeTab2.start({ facingMode: 'environment' }, config, onSuccess, () => {});
+        } catch (err1) {
+          const devices = await Html5Qrcode.getCameras();
+          if (devices && devices.length > 0) {
+            const backCam = devices.find(d => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1];
+            await html5QrCodeTab2.start(backCam.id, config, onSuccess, () => {});
+          } else {
+            throw err1;
+          }
+        }
+
+        isCameraTab2Running = true;
+        label.textContent = 'Stop Camera';
+      } catch (err) {
+        console.error(err);
+        wrapper.classList.add('hidden');
+        showToast('Camera unavailable. On iPad: Settings > Safari > Camera > Allow.');
+        beepWarning();
+      }
+    }
+
+    async function stopCameraTab2() {
+      const wrapper = document.getElementById('camera-wrapper-tab2');
+      const label = document.getElementById('camera-btn-label-tab2');
+      if (html5QrCodeTab2 && isCameraTab2Running) {
+        try { await html5QrCodeTab2.stop(); } catch (e) {}
+      }
+      isCameraTab2Running = false;
+      if (wrapper) wrapper.classList.add('hidden');
+      if (label) label.textContent = 'Scan Box with Camera';
+    }
+
+    /* TAB 2: PART CHECK SHEET */
+    function openBoxInPartSheet(containerNo) {
+      state.selectedBox = containerNo;
+      state.partMode = 'box';
+      state.currentTab = 'parts';
+      stopCameraTab1();
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setPartMode(mode) {
+      state.partMode = mode;
+      if (mode !== 'box') stopCameraTab2();
+      saveState();
+      renderPartTab();
+    }
+
+    function handleTab2BoxScanSubmit(event) {
+      event.preventDefault();
+      const inp = document.getElementById('tab2-box-scan-input');
+      const code = cleanIdString(inp.value);
+      if (!code) return;
+      openBoxByCodeTab2(code);
+      inp.value = '';
+    }
+
+    function openBoxByCodeTab2(rawCode) {
+      const code = cleanIdString(rawCode);
+      if (!state.boxes[code]) {
+        beepWarning();
+        showToast(`Box ${code} not found in uploaded Excel.`);
+        return;
+      }
+      state.selectedBox = code;
+      saveState();
+      const boxSplitAlerts = getBoxBranchSplitSummary(code);
+      if (boxSplitAlerts) {
+        beepBranchAlert();
+        showToast(`🏢 BRANCH SPLIT IN BOX ${code}: ${boxSplitAlerts}`);
+      } else {
+        beepMatch();
+        showToast(`Opened Box ${code} ✓`);
+      }
+      renderPartTab();
+    }
+
+    function selectBoxInPartSheet(containerNo) {
+      state.selectedBox = containerNo;
+      saveState();
+      const boxSplitAlerts = getBoxBranchSplitSummary(containerNo);
+      if (boxSplitAlerts) {
+        beepBranchAlert();
+        showToast(`🏢 BRANCH SPLIT IN BOX ${containerNo}: ${boxSplitAlerts}`);
+      }
+      renderPartTab();
+    }
+
+    function handleBoxPartScanSubmit(event) {
+      event.preventDefault();
+      const inp = document.getElementById('tab2-part-scan-input');
+      const code = cleanIdString(inp.value).toUpperCase();
+      if (!code) return;
+
+      const boxParts = state.items.filter(i => i.containerNo === state.selectedBox);
+      if (boxParts.length === 0) {
+        beepWarning();
+        showToast('Please select or scan a box first.');
+        return;
+      }
+
+      let match = boxParts.find(i => i.partNumber.toUpperCase() === code && getPartStatus(i) !== 'MATCHED')
+        || boxParts.find(i => i.partNumber.toUpperCase() === code)
+        || boxParts.find(i => i.partNumber.toUpperCase().includes(code) && getPartStatus(i) !== 'MATCHED')
+        || boxParts.find(i => i.partNumber.toUpperCase().includes(code));
+
+      if (!match) {
+        beepWarning();
+        showToast(`Part ${code} not found in Box ${state.selectedBox}.`);
+        return;
+      }
+
+      inp.value = '';
+      if (match.invoicedQty === 1) {
+        const qtyEl = document.getElementById('part-qty-' + match.id);
+        if (qtyEl) qtyEl.value = 1;
+        onPartQtyInput(match.id, '1');
+        setTimeout(() => { inp.focus(); }, 120);
+      } else {
+        const qtyEl = document.getElementById('part-qty-' + match.id);
+        if (qtyEl) {
+          qtyEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          qtyEl.focus();
+          qtyEl.select();
+        }
+        showToast(`Found ${match.partNumber} (Inv Qty: ${match.invoicedQty}) — enter qty`);
+      }
+    }
+
+    function getPartStatus(item) {
+      if (item.receivedQty === null || item.receivedQty === '') return 'PENDING';
+      const rec = Number(item.receivedQty);
+      if (rec === item.invoicedQty) return 'MATCHED';
+      return rec < item.invoicedQty ? 'SHORT' : 'EXCESS';
+    }
+
+    function onPartQtyInput(itemId, rawVal) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      ensureTimerStarted();
+      const prevStatus = getPartStatus(item);
+      const trimmed = String(rawVal).trim();
+
+      if (trimmed === '') {
+        item.receivedQty = null;
+      } else {
+        const num = Math.max(0, Math.floor(Number(trimmed)));
+        if (isNaN(num)) return;
+        item.receivedQty = num;
+      }
+      item.checkedBy = state.operatorName.trim() || 'Unassigned';
+      item.checkedAtISO = new Date().toISOString();
+      saveState();
+
+      const newStatus = getPartStatus(item);
+      updatePartCardLiveUI(item);
+      updateOverallPartProgressUI();
+      updateActiveBoxMetaUI();
+
+      if (newStatus === 'MATCHED' && prevStatus !== 'MATCHED') {
+        const splitText = getBranchSplitBadgeText(item.partNumber);
+        if (splitText) {
+          beepBranchAlert();
+          showToast(`🏢 URGENT BRANCH SPLIT! ${item.partNumber} → ${splitText}`);
+        } else {
+          beepMatch();
+        }
+        const boxParts = state.items.filter(i => i.containerNo === item.containerNo);
+        const nextPending = boxParts.find(i => getPartStatus(i) === 'PENDING');
+        if (nextPending) {
+          const nextEl = document.getElementById('part-qty-' + nextPending.id);
+          if (nextEl) {
+            nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            nextEl.focus();
+          }
+        } else {
+          const allMatchedInBox = boxParts.length > 0 && boxParts.every(i => getPartStatus(i) === 'MATCHED');
+          if (allMatchedInBox) {
+            const boxKeys = Object.keys(state.boxes);
+            const curIdx = boxKeys.indexOf(item.containerNo);
+            let nextBoxKey = null;
+
+            for (let i = curIdx + 1; i < boxKeys.length; i++) {
+              const k = boxKeys[i];
+              if (state.items.filter(it => it.containerNo === k).some(it => getPartStatus(it) !== 'MATCHED')) {
+                nextBoxKey = k;
+                break;
+              }
+            }
+            if (!nextBoxKey) {
+              for (let i = 0; i < curIdx; i++) {
+                const k = boxKeys[i];
+                if (state.items.filter(it => it.containerNo === k).some(it => getPartStatus(it) !== 'MATCHED')) {
+                  nextBoxKey = k;
+                  break;
+                }
+              }
+            }
+
+            if (nextBoxKey) {
+              showToast(`✓ Box ${item.containerNo} Matched! Moving to ${nextBoxKey}...`);
+              setTimeout(() => {
+                state.selectedBox = nextBoxKey;
+                saveState();
+                renderPartTab();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }, 700);
+            } else {
+              showToast(`🎉 All boxes & parts matched!`);
+            }
+          }
+        }
+      }
+    }
+
+    function onPartDamageInput(itemId, rawVal) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      item.damagedQty = Math.max(0, Math.floor(Number(rawVal) || 0));
+      item.checkedBy = state.operatorName.trim() || 'Unassigned';
+      item.checkedAtISO = new Date().toISOString();
+      saveState();
+    }
+
+    function onPartRemarksInput(itemId, val) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      item.remarks = val;
+      item.checkedBy = state.operatorName.trim() || 'Unassigned';
+      item.checkedAtISO = new Date().toISOString();
+      saveState();
+    }
+
+    function getPartBadgeInfo(item) {
+      const st = getPartStatus(item);
+      if (st === 'PENDING') return { text: 'Pending', cls: 'bg-slate-100 text-slate-600', border: 'border-slate-200' };
+      const diff = Number(item.receivedQty) - item.invoicedQty;
+      if (st === 'MATCHED') return { text: 'MATCHED & SAVED ✓', cls: 'bg-emerald-100 text-emerald-800', border: 'border-emerald-400' };
+      if (st === 'SHORT') return { text: `SHORT (${diff})`, cls: 'bg-amber-100 text-amber-900', border: 'border-amber-400' };
+      return { text: `EXCESS (+${diff})`, cls: 'bg-rose-100 text-rose-800', border: 'border-rose-400' };
+    }
+
+    function updatePartCardLiveUI(item) {
+      const info = getPartBadgeInfo(item);
+      const badgeEl = document.getElementById('part-badge-' + item.id);
+      const cardEl = document.getElementById('part-card-' + item.id);
+      const hasSplit = !!getBranchSplitBadgeText(item.partNumber);
+      if (badgeEl) {
+        badgeEl.textContent = info.text;
+        badgeEl.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${info.cls}`;
+      }
+      if (cardEl) {
+        cardEl.className = `bg-white rounded-2xl border-2 ${hasSplit ? 'border-amber-400' : info.border} p-3.5 shadow-xs space-y-3 transition`;
+      }
+    }
+
+    function updateOverallPartProgressUI() {
+      const total = state.items.length;
+      const matched = state.items.filter(i => getPartStatus(i) === 'MATCHED').length;
+      const pct = total > 0 ? Math.round((matched / total) * 100) : 0;
+
+      document.getElementById('overall-part-progress-text').textContent = `Parts Matched: ${matched} / ${total}`;
+      document.getElementById('overall-part-progress-pct').textContent = `${pct}%`;
+      document.getElementById('overall-part-progress-bar').style.width = `${pct}%`;
+    }
+
+    function updateActiveBoxMetaUI() {
+      const box = state.boxes[state.selectedBox];
+      const metaEl = document.getElementById('active-box-meta');
+      if (!box) {
+        if (metaEl) metaEl.classList.add('hidden');
+        return;
+      }
+      metaEl.classList.remove('hidden');
+      const parts = state.items.filter(i => i.containerNo === box.containerNo);
+      const matched = parts.filter(i => getPartStatus(i) === 'MATCHED').length;
+      const totalInv = parts.reduce((s, i) => s + i.invoicedQty, 0);
+      const totalRec = parts.reduce((s, i) => s + (i.receivedQty === null ? 0 : Number(i.receivedQty)), 0);
+
+      document.getElementById('abm-container').textContent = box.containerNo;
+      document.getElementById('abm-invoice').textContent = box.invoiceNo || '—';
+      document.getElementById('abm-lp').textContent = box.shipLpNo || '—';
+      document.getElementById('abm-progress-text').textContent = `${matched} / ${parts.length} Parts Matched`;
+      document.getElementById('abm-qty-text').textContent = `Qty: ${totalRec} / ${totalInv}`;
+
+      const chip = document.getElementById('abm-sheet1-chip');
+      if (box.scanCount === 0) {
+        chip.textContent = 'Sheet 1: Pending';
+        chip.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700';
+      } else if (box.excessCount > 0) {
+        chip.textContent = `Sheet 1: Excess (+${box.excessCount})`;
+        chip.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800';
+      } else {
+        chip.textContent = 'Sheet 1: Matched ✓';
+        chip.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800';
+      }
+    }
+
+    /* PART-WISE BULK MODE */
+    function getGroupedParts() {
+      const map = new Map();
+      state.items.forEach(it => {
+        if (!map.has(it.partNumber)) {
+          map.set(it.partNumber, {
+            partNumber: it.partNumber,
+            partDesc: it.partDesc,
+            defaultBinLoc: it.defaultBinLoc,
+            rows: [],
+            boxSet: new Set(),
+            totalInvQty: 0,
+            totalRecQty: 0,
+            hasAnyRec: false,
+            damagedQty: 0,
+            remarks: ''
+          });
+        }
+        const g = map.get(it.partNumber);
+        g.rows.push(it);
+        g.boxSet.add(it.containerNo);
+        g.totalInvQty += it.invoicedQty;
+        if (it.receivedQty !== null && it.receivedQty !== '') {
+          g.totalRecQty += Number(it.receivedQty);
+          g.hasAnyRec = true;
+        }
+        g.damagedQty += Number(it.damagedQty || 0);
+        if (!g.remarks && it.remarks) g.remarks = it.remarks;
+      });
+
+      return Array.from(map.values()).map(g => {
+        let status = 'PENDING';
+        if (g.hasAnyRec) {
+          if (g.totalRecQty === g.totalInvQty) status = 'MATCHED';
+          else if (g.totalRecQty < g.totalInvQty) status = 'SHORT';
+          else status = 'EXCESS';
+        }
+        return {
+          ...g,
+          boxCount: g.boxSet.size,
+          totalRecQty: g.hasAnyRec ? g.totalRecQty : null,
+          status
+        };
+      });
+    }
+
+    function safePartDomId(partNumber) {
+      return 'bp_' + String(partNumber).replace(/[^a-zA-Z0-9_-]/g, '_');
+    }
+
+    function onBulkQtyInput(partNumber, rawVal) {
+      const rows = state.items.filter(i => i.partNumber === partNumber);
+      if (rows.length === 0) return;
+
+      ensureTimerStarted();
+      const prev = getGroupedParts().find(g => g.partNumber === partNumber);
+      const prevStatus = prev ? prev.status : 'PENDING';
+
+      const trimmed = String(rawVal).trim();
+      const nowISO = new Date().toISOString();
+      const person = state.operatorName.trim() || 'Unassigned';
+
+      if (trimmed === '') {
+        rows.forEach(r => {
+          r.receivedQty = null;
+          r.checkedBy = person;
+          r.checkedAtISO = nowISO;
+        });
+      } else {
+        const totalEntered = Math.max(0, Math.floor(Number(trimmed)));
+        if (isNaN(totalEntered)) return;
+        let remaining = totalEntered;
+        rows.forEach((r, idx) => {
+          if (idx === rows.length - 1) {
+            r.receivedQty = remaining;
+          } else {
+            const alloc = Math.min(r.invoicedQty, remaining);
+            r.receivedQty = alloc;
+            remaining -= alloc;
+          }
+          r.checkedBy = person;
+          r.checkedAtISO = nowISO;
+        });
+      }
+
+      saveState();
+      const updated = getGroupedParts().find(g => g.partNumber === partNumber);
+      if (updated) {
+        updateBulkCardLiveUI(updated);
+        updateOverallPartProgressUI();
+        updateBulkKPIsUI();
+        if (updated.status === 'MATCHED' && prevStatus !== 'MATCHED') {
+          const splitText = getBranchSplitBadgeText(partNumber);
+          if (splitText) {
+            beepBranchAlert();
+            showToast(`🏢 URGENT BRANCH SPLIT! ${partNumber} → ${splitText}`);
+          } else {
+            beepMatch();
+            showToast(`✓ ${partNumber} Bulk Matched (${updated.totalRecQty}/${updated.totalInvQty})!`);
+          }
+        }
+      }
+    }
+
+    function matchBulkFull(partNumber) {
+      const g = getGroupedParts().find(x => x.partNumber === partNumber);
+      if (!g) return;
+      const inp = document.getElementById('bulk-qty-' + safePartDomId(partNumber));
+      if (inp) inp.value = g.totalInvQty;
+      onBulkQtyInput(partNumber, String(g.totalInvQty));
+    }
+
+    function toggleBulkBoxes(partNumber) {
+      state.expandedBulkParts[partNumber] = !state.expandedBulkParts[partNumber];
+      const el = document.getElementById('bulk-boxes-' + safePartDomId(partNumber));
+      if (el) el.classList.toggle('hidden', !state.expandedBulkParts[partNumber]);
+    }
+
+    function toggleBranchSplit(partNumber) {
+      state.expandedSplits[partNumber] = !state.expandedSplits[partNumber];
+      const el = document.getElementById('bulk-split-' + safePartDomId(partNumber));
+      if (el) el.classList.toggle('hidden', !state.expandedSplits[partNumber]);
+    }
+
+    function getBranchSplitTotal(partNumber) {
+      const split = state.branchSplits[partNumber] || {};
+      return BRANCHES.reduce((sum, b) => sum + (Number(split[b]) || 0), 0);
+    }
+
+    function onBranchSplitInput(partNumber, branchName, rawVal, totalInvQty) {
+      if (!state.branchSplits[partNumber]) state.branchSplits[partNumber] = {};
+      const qty = Math.max(0, Math.floor(Number(rawVal) || 0));
+      state.branchSplits[partNumber][branchName] = qty;
+      saveState();
+
+      const domId = safePartDomId(partNumber);
+      const alloc = getBranchSplitTotal(partNumber);
+      const balance = totalInvQty - alloc;
+      const sumEl = document.getElementById('split-summary-' + domId);
+      const badgeEl = document.getElementById('split-badge-' + domId);
+      if (sumEl) {
+        sumEl.innerHTML = balance < 0
+          ? `<span class="text-rose-700 font-black">Allocated: ${alloc} / ${totalInvQty} (Over by ${Math.abs(balance)}!)</span>`
+          : `<span class="text-emerald-800 font-extrabold">Allocated: ${alloc}</span> • <span class="text-slate-700 font-bold">Balance Stock: ${balance}</span>`;
+      }
+      if (badgeEl) {
+        badgeEl.textContent = alloc > 0 ? `🏢 Split: ${alloc}` : '🏢 Branch Split';
+      }
+    }
+
+    function clearBranchSplit(partNumber) {
+      delete state.branchSplits[partNumber];
+      saveState();
+      renderPartBulkView();
+      showToast(`Cleared branch split for ${partNumber}`);
+    }
+
+    function setPartBulkFilter(filter) {
+      state.partBulkFilter = filter;
+      saveState();
+      renderPartBulkView();
+    }
+
+    function onBulkSearchInput(val) {
+      state.partBulkSearch = val;
+      renderPartBulkView();
+    }
+
+    function getBulkBadgeInfo(g) {
+      if (g.status === 'PENDING') return { text: 'Pending', cls: 'bg-slate-100 text-slate-600', border: 'border-slate-200' };
+      const diff = Number(g.totalRecQty) - g.totalInvQty;
+      if (g.status === 'MATCHED') return { text: 'MATCHED & SAVED ✓', cls: 'bg-emerald-100 text-emerald-800', border: 'border-emerald-400' };
+      if (g.status === 'SHORT') return { text: `SHORT (${diff})`, cls: 'bg-amber-100 text-amber-900', border: 'border-amber-400' };
+      return { text: `EXCESS (+${diff})`, cls: 'bg-rose-100 text-rose-800', border: 'border-rose-400' };
+    }
+
+    function updateBulkCardLiveUI(g) {
+      const domId = safePartDomId(g.partNumber);
+      const info = getBulkBadgeInfo(g);
+      const badgeEl = document.getElementById('bulk-badge-' + domId);
+      const cardEl = document.getElementById('bulk-card-' + domId);
+      const boxesEl = document.getElementById('bulk-boxes-' + domId);
+      if (badgeEl) {
+        badgeEl.textContent = info.text;
+        badgeEl.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${info.cls}`;
+      }
+      if (cardEl) {
+        cardEl.className = `bg-white rounded-2xl border-2 ${info.border} p-3.5 shadow-xs space-y-3 transition`;
+      }
+      if (boxesEl) {
+        boxesEl.innerHTML = g.rows.map(r => `
+          <div class="flex items-center justify-between text-[11px] bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-200">
+            <span class="font-mono font-bold text-maruti-900">${escapeHtml(r.containerNo)}</span>
+            <span class="font-mono text-slate-600">Inv: <strong>${r.invoicedQty}</strong> → Rec: <strong class="text-maruti-800">${r.receivedQty === null ? '—' : r.receivedQty}</strong></span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function updateBulkKPIsUI() {
+      const groups = getGroupedParts();
+      document.getElementById('bulk-kpi-total').textContent = groups.length;
+      document.getElementById('bulk-kpi-multibox').textContent = groups.filter(g => g.boxCount > 1).length;
+      document.getElementById('bulk-kpi-matched').textContent = groups.filter(g => g.status === 'MATCHED').length;
+      document.getElementById('bulk-kpi-issues').textContent = groups.filter(g => g.status === 'SHORT' || g.status === 'EXCESS').length;
+    }
+
+    function renderPartBulkView() {
+      const groups = getGroupedParts();
+      updateBulkKPIsUI();
+
+      ['ALL', 'MULTIBOX', 'PENDING', 'MATCHED', 'ISSUES'].forEach(f => {
+        const btn = document.getElementById('pfilter-' + f);
+        if (!btn) return;
+        btn.className = state.partBulkFilter === f
+          ? 'min-h-[34px] px-3 rounded-xl text-xs font-extrabold shrink-0 transition bg-purple-700 text-white'
+          : 'min-h-[34px] px-3 rounded-xl text-xs font-bold shrink-0 transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+
+      const q = (state.partBulkSearch || '').trim().toLowerCase();
+      const filtered = groups.filter(g => {
+        if (state.partBulkFilter === 'MULTIBOX' && g.boxCount <= 1) return false;
+        if (state.partBulkFilter === 'PENDING' && g.status !== 'PENDING') return false;
+        if (state.partBulkFilter === 'MATCHED' && g.status !== 'MATCHED') return false;
+        if (state.partBulkFilter === 'ISSUES' && !(g.status === 'SHORT' || g.status === 'EXCESS')) return false;
+        if (!q) return true;
+        return (
+          g.partNumber.toLowerCase().includes(q) ||
+          (g.partDesc || '').toLowerCase().includes(q) ||
+          (g.defaultBinLoc || '').toLowerCase().includes(q)
+        );
+      });
+
+      const listEl = document.getElementById('part-bulk-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">No parts match this filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(g => {
+        const domId = safePartDomId(g.partNumber);
+        const info = getBulkBadgeInfo(g);
+        const recVal = g.totalRecQty === null ? '' : g.totalRecQty;
+        const isExp = !!state.expandedBulkParts[g.partNumber];
+        const isSplitExp = !!state.expandedSplits[g.partNumber];
+        const splitObj = state.branchSplits[g.partNumber] || {};
+        const splitAlloc = getBranchSplitTotal(g.partNumber);
+        const splitBalance = g.totalInvQty - splitAlloc;
+        const escPart = escapeHtml(g.partNumber).replace(/'/g, "\\'");
+
+        return `
+          <div id="bulk-card-${domId}" class="bg-white rounded-2xl border-2 ${info.border} p-3.5 shadow-xs space-y-3 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-mono font-black text-base text-maruti-900 break-all">${escapeHtml(g.partNumber)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${g.boxCount > 1 ? 'bg-purple-100 text-purple-800 border border-purple-300' : 'bg-slate-100 text-slate-600'}">
+                    ${g.boxCount} Box${g.boxCount > 1 ? 'es' : ''}
+                  </span>
+                </div>
+                <div class="text-xs font-semibold text-slate-700 mt-0.5">${escapeHtml(g.partDesc)}</div>
+              </div>
+              <span id="bulk-badge-${domId}" class="px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${info.cls}">${info.text}</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 bg-maruti-50 border border-maruti-800/15 rounded-xl px-3 py-1.5 text-xs">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-maruti-700">Bin: </span>
+                <strong class="font-mono font-black text-maruti-900 text-sm">${escapeHtml(g.defaultBinLoc || 'NO BIN')}</strong>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="split-badge-${domId}" onclick="toggleBranchSplit('${escPart}')"
+                  class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${splitAlloc > 0 ? 'bg-amber-200 text-amber-950' : 'bg-white text-maruti-800 border border-maruti-800/20'}">
+                  ${splitAlloc > 0 ? `🏢 Split: ${splitAlloc}` : '🏢 Branch Split'}
+                </button>
+                <button type="button" onclick="toggleBulkBoxes('${escPart}')" class="text-[11px] font-extrabold text-purple-700 hover:underline">
+                  Boxes ▼
+                </button>
+              </div>
+            </div>
+
+            <div id="bulk-split-${domId}" class="${isSplitExp ? '' : 'hidden'} bg-amber-50/70 border border-amber-300 rounded-xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span id="split-summary-${domId}">
+                  ${splitBalance < 0
+                    ? `<span class="text-rose-700 font-black">Allocated: ${splitAlloc} / ${g.totalInvQty} (Over by ${Math.abs(splitBalance)}!)</span>`
+                    : `<span class="text-emerald-800 font-extrabold">Allocated: ${splitAlloc}</span> • <span class="text-slate-700 font-bold">Balance Stock: ${splitBalance}</span>`
+                  }
+                </span>
+                <button type="button" onclick="clearBranchSplit('${escPart}')" class="text-rose-700 font-bold hover:underline">Clear</button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                ${BRANCHES.map(br => {
+                  const val = splitObj[br] ? splitObj[br] : '';
+                  const escBr = escapeHtml(br).replace(/'/g, "\\'");
+                  return `
+                    <div class="bg-white rounded-lg border border-amber-200 p-1.5">
+                      <label class="block text-[9px] font-extrabold text-slate-600 truncate">${escapeHtml(br)}</label>
+                      <input type="number" inputmode="numeric" min="0" step="1" value="${val}" placeholder="0"
+                        oninput="onBranchSplitInput('${escPart}', '${escBr}', this.value, ${g.totalInvQty})"
+                        class="w-full mt-0.5 text-center font-mono font-black text-sm text-maruti-900 bg-slate-50 rounded border border-slate-200 py-0.5 focus:outline-none focus:border-maruti-800" />
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div id="bulk-boxes-${domId}" class="${isExp ? '' : 'hidden'} space-y-1">
+              ${g.rows.map(r => `
+                <div class="flex items-center justify-between text-[11px] bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-200">
+                  <span class="font-mono font-bold text-maruti-900">${escapeHtml(r.containerNo)}</span>
+                  <span class="font-mono text-slate-600">Inv: <strong>${r.invoicedQty}</strong> → Rec: <strong class="text-maruti-800">${r.receivedQty === null ? '—' : r.receivedQty}</strong></span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-12 gap-2 items-stretch">
+              <div class="col-span-4 bg-slate-100 rounded-xl p-2 flex flex-col items-center justify-center border border-slate-200">
+                <span class="text-[10px] font-bold uppercase text-slate-500">Total Inv</span>
+                <span class="text-2xl font-black text-slate-900 font-mono">${g.totalInvQty}</span>
+              </div>
+              <div class="col-span-5 bg-purple-50 rounded-xl p-2 flex flex-col justify-center border-2 border-purple-600/35 focus-within:border-purple-700">
+                <label for="bulk-qty-${domId}" class="text-[10px] font-extrabold uppercase text-purple-900 text-center">Total Rec</label>
+                <input id="bulk-qty-${domId}" type="number" inputmode="numeric" min="0" step="1"
+                  value="${recVal}" placeholder="Enter"
+                  oninput="onBulkQtyInput('${escPart}', this.value)"
+                  class="w-full min-h-[42px] mt-0.5 text-center text-2xl font-black font-mono text-purple-950 bg-white rounded-lg border border-purple-600/20 focus:outline-none" />
+              </div>
+              <button type="button" onclick="matchBulkFull('${escPart}')"
+                class="col-span-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs flex flex-col items-center justify-center gap-0.5 shadow-sm transition">
+                <span class="text-base leading-none">✓</span>
+                <span>Full</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPartTab() {
+      const isBulk = state.partMode === 'part';
+      const btnBox = document.getElementById('btn-mode-box');
+      const btnPart = document.getElementById('btn-mode-part');
+      const boxContainer = document.getElementById('part-mode-box-container');
+      const bulkContainer = document.getElementById('part-mode-bulk-container');
+
+      btnBox.className = !isBulk
+        ? 'min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-maruti-800 text-white shadow-sm'
+        : 'min-h-[44px] rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100';
+      btnPart.className = isBulk
+        ? 'min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-purple-700 text-white shadow-sm'
+        : 'min-h-[44px] rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100';
+
+      boxContainer.classList.toggle('hidden', isBulk);
+      bulkContainer.classList.toggle('hidden', !isBulk);
+      updateOverallPartProgressUI();
+
+      if (isBulk) {
+        renderPartBulkView();
+        return;
+      }
+
+      const boxKeys = Object.keys(state.boxes);
+      if (!state.selectedBox || !state.boxes[state.selectedBox]) {
+        state.selectedBox = boxKeys[0] || '';
+      }
+
+      const switcher = document.getElementById('part-box-switcher');
+      switcher.innerHTML = boxKeys.map(k => {
+        const b = state.boxes[k];
+        const tag = b.scanCount === 0 ? 'Pending' : (b.excessCount > 0 ? `Excess +${b.excessCount}` : 'Matched ✓');
+        return `<option value="${escapeHtml(k)}" ${k === state.selectedBox ? 'selected' : ''}>${escapeHtml(k)} (${tag})</option>`;
+      }).join('');
+
+      updateActiveBoxMetaUI();
+
+      const parts = state.items.filter(i => i.containerNo === state.selectedBox);
+      const listEl = document.getElementById('parts-check-list');
+
+      if (parts.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">Select or scan a box to check its parts.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = parts.map(item => {
+        const info = getPartBadgeInfo(item);
+        const recVal = item.receivedQty === null ? '' : item.receivedQty;
+        const splitText = getBranchSplitBadgeText(item.partNumber);
+        return `
+          <div id="part-card-${item.id}" class="bg-white rounded-2xl border-2 ${splitText ? 'border-amber-400' : info.border} p-3.5 shadow-xs space-y-3 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-mono font-black text-base text-maruti-900 break-all">${escapeHtml(item.partNumber)}</div>
+                <div class="text-xs font-semibold text-slate-700 mt-0.5">${escapeHtml(item.partDesc)}</div>
+                ${item.batchNum ? `<div class="text-[11px] text-slate-500 font-mono">Batch: ${escapeHtml(item.batchNum)}</div>` : ''}
+              </div>
+              <span id="part-badge-${item.id}" class="px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${info.cls}">${info.text}</span>
+            </div>
+
+            ${splitText ? `
+              <div class="bg-amber-100 border border-amber-400 rounded-xl px-3 py-2 text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+                <span>🏢</span>
+                <span>URGENT BRANCH SPLIT: ${escapeHtml(splitText)}</span>
+              </div>
+            ` : ''}
+
+            <div class="bg-maruti-50 border border-maruti-800/15 rounded-xl px-3 py-2 flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase text-maruti-700">Default Bin Loc</span>
+              <span class="font-mono font-black text-base text-maruti-900">${escapeHtml(item.defaultBinLoc || 'NO BIN')}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-slate-100 rounded-xl p-2.5 flex flex-col items-center justify-center border border-slate-200">
+                <span class="text-[10px] font-bold uppercase text-slate-500">Invoiced Qty</span>
+                <span class="text-2xl font-black font-mono text-slate-900 mt-0.5">${item.invoicedQty}</span>
+              </div>
+              <div class="bg-maruti-50 rounded-xl p-2.5 flex flex-col justify-center border-2 border-maruti-800/35 focus-within:border-maruti-800">
+                <label for="part-qty-${item.id}" class="text-[10px] font-extrabold uppercase text-maruti-900 text-center">Received Qty</label>
+                <input id="part-qty-${item.id}" type="number" inputmode="numeric" min="0" step="1"
+                  value="${recVal}" placeholder="Enter"
+                  oninput="onPartQtyInput('${item.id}', this.value)"
+                  class="w-full min-h-[42px] mt-0.5 text-center text-2xl font-black font-mono text-maruti-950 bg-white rounded-lg border border-maruti-800/20 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2 pt-1">
+              <div class="col-span-4">
+                <label class="text-[10px] font-bold text-rose-800 block mb-0.5">Damaged Qty</label>
+                <input type="number" inputmode="numeric" min="0" step="1"
+                  value="${item.damagedQty || ''}" placeholder="0"
+                  oninput="onPartDamageInput('${item.id}', this.value)"
+                  class="w-full min-h-[38px] px-2 text-center font-mono font-bold text-xs bg-rose-50/50 rounded-lg border border-rose-200 focus:outline-none" />
+              </div>
+              <div class="col-span-8">
+                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Dispute / Remarks</label>
+                <input type="text" value="${escapeHtml(item.remarks || '')}" placeholder="Optional note..."
+                  oninput="onPartRemarksInput('${item.id}', this.value)"
+                  class="w-full min-h-[38px] px-2.5 text-xs bg-slate-50 rounded-lg border border-slate-200 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* TAB 3: REPORT, MAIL & EXCEL EXPORTS */
+    function getDiscrepancyData() {
+      const boxList = Object.values(state.boxes);
+      const missingBoxes = boxList.filter(b => b.scanCount === 0);
+      const excessBoxes = boxList.filter(b => b.excessCount > 0);
+      const unmatchedScans = state.unmatchedScans;
+      const partIssues = state.items.filter(i => {
+        const st = getPartStatus(i);
+        return st === 'SHORT' || st === 'EXCESS';
+      });
+      const damagedParts = state.items.filter(i => (i.damagedQty || 0) > 0 || (i.remarks && i.remarks.trim()));
+      return { missingBoxes, excessBoxes, unmatchedScans, partIssues, damagedParts };
+    }
+
+    function buildEmailReportText() {
+      const d = getDiscrepancyData();
+      const stats = getBoxStats();
+      const vStatus = getVehicleMatchStatus();
+      const invVeh = state.invoiceVehicleNo.trim() || 'Not entered';
+      const recVeh = state.receivedVehicleNo.trim() || 'Not entered';
+
+      const lines = [
+        `MARUTI SUZUKI SPARES RECEIVING REPORT — KHIVRAJ MOTORS`,
+        `====================================================`,
+        `Consignment File          : ${state.fileName || 'N/A'}`,
+        `Scanning Person           : ${state.operatorName.trim() || 'Not specified'}`,
+        `As Per Invoice Vehicle No.: ${invVeh}`,
+        `Received Vehicle No.      : ${recVeh}${vStatus === 'MISMATCH' ? '  [MISMATCH ⚠️]' : (vStatus === 'MATCHED' ? '  [MATCHED ✓]' : '')}`,
+        `Start Time                : ${state.timer.startTimeISO ? formatTimeShort(state.timer.startTimeISO) : 'Not started'}`,
+        `End Time                  : ${state.timer.endTimeISO ? formatTimeShort(state.timer.endTimeISO) : 'In progress'}`,
+        `Elapsed Duration          : ${formatDuration(getElapsedMs())}`,
+        ``,
+        `BOX SUMMARY:`,
+        `- Total Boxes     : ${stats.total}`,
+        `- Matched Boxes   : ${stats.matched}`,
+        `- Missing/Pending : ${d.missingBoxes.length}`,
+        `- Excess Scans    : ${d.excessBoxes.length}`,
+        `- Unmatched Scans : ${d.unmatchedScans.length}`,
+        ``
+      ];
+
+      if (vStatus === 'MISMATCH') {
+        lines.push(`VEHICLE NUMBER MISMATCH:`);
+        lines.push(`  - As Per Invoice : ${invVeh}`);
+        lines.push(`  - Received       : ${recVeh}`);
+        lines.push('');
+      }
+      if (d.missingBoxes.length > 0) {
+        lines.push(`MISSING / PENDING BOXES (${d.missingBoxes.length}):`);
+        d.missingBoxes.forEach(b => lines.push(`  - ${b.containerNo} (Inv: ${b.invoiceNo || '-'})`));
+        lines.push('');
+      }
+      if (d.excessBoxes.length > 0) {
+        lines.push(`EXCESS BOX SCANS (${d.excessBoxes.length}):`);
+        d.excessBoxes.forEach(b => lines.push(`  - ${b.containerNo} | Excess: +${b.excessCount} (${b.excessTimestamps.map(formatTimeShort).join(', ')})`));
+        lines.push('');
+      }
+      if (d.unmatchedScans.length > 0) {
+        lines.push(`UNMATCHED / UNKNOWN BARCODES (${d.unmatchedScans.length}):`);
+        d.unmatchedScans.forEach(u => lines.push(`  - ${u.code} (at ${formatTimeShort(u.scannedAt)})`));
+        lines.push('');
+      }
+      if (d.partIssues.length > 0) {
+        lines.push(`SHORT / EXCESS PARTS (${d.partIssues.length}):`);
+        d.partIssues.forEach(p => {
+          const diff = Number(p.receivedQty) - p.invoicedQty;
+          lines.push(`  - ${p.partNumber} | Box: ${p.containerNo} | Inv: ${p.invoicedQty}, Rec: ${p.receivedQty} (${diff > 0 ? '+' + diff : diff})`);
+        });
+        lines.push('');
+      }
+      if (d.damagedParts.length > 0) {
+        lines.push(`DAMAGED / REMARKED PARTS (${d.damagedParts.length}):`);
+        d.damagedParts.forEach(p => {
+          lines.push(`  - ${p.partNumber} | Box: ${p.containerNo} | Damaged: ${p.damagedQty || 0}
