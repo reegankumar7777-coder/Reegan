@@ -474,6 +474,23 @@
           </div>
           <p class="text-[11px] text-slate-500">Tap <strong>🏢 Branch Split</strong> on any part to divide urgent qty across your 7 branches (Nexa, Guindy Service, Guindy Body Shop, OMR, MTRD, TIR, MAM).</p>
 
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+            <div class="text-[11px] text-amber-950 font-semibold">
+              <strong>Bulk Upload Branch Pending:</strong> Excel/CSV with <code>PART NUMBER</code>, <code>QTY</code>, <code>BRANCH</code>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="branch-pending-file-input" type="file" accept=".xls,.xlsx,.csv,*/*" class="hidden" onclick="this.value=''" onchange="handleBranchPendingFileSelect(event)" />
+              <button type="button" onclick="document.getElementById('branch-pending-file-input').click()"
+                class="min-h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-extrabold text-[11px] transition">
+                📥 Upload Branch Excel
+              </button>
+              <button type="button" onclick="clearAllBranchSplits()"
+                class="min-h-[34px] px-2.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px] transition">
+                Clear All
+              </button>
+            </div>
+          </div>
+
           <input id="bulk-part-search" type="text" placeholder="Search Part Number, Description, or Bin Loc..." oninput="onBulkSearchInput(this.value)"
             class="w-full min-h-[44px] px-3.5 rounded-xl border-2 border-purple-600/25 focus:border-purple-700 focus:outline-none text-sm font-bold font-mono bg-slate-50 focus:bg-white" />
 
@@ -3248,6 +3265,142 @@
         }
       };
       reader.readAsText(file);
+    }
+
+    /* BULK UPLOAD BRANCH PENDING EXCEL (PART NUMBER, QTY, BRANCH) */
+    function matchBranchName(rawBranch) {
+      const clean = String(rawBranch || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!clean) return '';
+      const aliasMap = {
+        'nexa': 'Nexa',
+        'guindyservice': 'Guindy Service',
+        'gdyservice': 'Guindy Service',
+        'service': 'Guindy Service',
+        'guindybodyshop': 'Guindy Body Shop',
+        'gdybodyshop': 'Guindy Body Shop',
+        'bodyshop': 'Guindy Body Shop',
+        'bs': 'Guindy Body Shop',
+        'omr': 'OMR',
+        'mtrd': 'MTRD',
+        'tir': 'TIR',
+        'mam': 'MAM'
+      };
+      if (aliasMap[clean]) return aliasMap[clean];
+      for (const b of BRANCHES) {
+        const bNorm = b.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (bNorm.includes(clean) || clean.includes(bNorm)) return b;
+      }
+      return '';
+    }
+
+    function handleBranchPendingFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library not loaded. Check internet & reload.');
+        beepWarning();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: true, defval: '' });
+          applyBranchPendingRows(rawRows);
+        } catch (err) {
+          console.error('Branch Pending Excel Error:', err);
+          showToast('Error reading Branch Pending file.');
+          beepWarning();
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function applyBranchPendingRows(rawRows) {
+      if (!Array.isArray(rawRows) || rawRows.length === 0) {
+        showToast('Empty sheet.');
+        beepWarning();
+        return;
+      }
+
+      let headerIdx = -1;
+      let partCol = -1, qtyCol = -1, branchCol = -1;
+
+      const scanLimit = Math.min(rawRows.length, 20);
+      for (let r = 0; r < scanLimit; r++) {
+        const row = rawRows[r];
+        if (!Array.isArray(row)) continue;
+        const norm = row.map(normalizeHeader);
+        const pIdx = norm.findIndex(c => ['partnumber', 'partno', 'part', 'partcode', 'itemcode'].includes(c));
+        const qIdx = norm.findIndex(c => ['qty', 'quantity', 'reqqty', 'pendingqty', 'balqty'].includes(c));
+        const bIdx = norm.findIndex(c => ['branch', 'br', 'branchname', 'location', 'outlet', 'dept'].includes(c));
+        if (pIdx !== -1 && (qIdx !== -1 || bIdx !== -1)) {
+          headerIdx = r;
+          partCol = pIdx;
+          qtyCol = qIdx;
+          branchCol = bIdx;
+          break;
+        }
+      }
+
+      // Fallback if no explicit header row found: assume Col 0 = Part Number, Col 1 = Qty, Col 2 = Branch
+      const startRow = headerIdx !== -1 ? headerIdx + 1 : 0;
+      if (partCol === -1) partCol = 0;
+      if (qtyCol === -1) qtyCol = 1;
+      if (branchCol === -1) branchCol = 2;
+
+      if (!state.branchSplits) state.branchSplits = {};
+      if (!state.expandedSplits) state.expandedSplits = {};
+
+      let appliedCount = 0;
+      let unmatchedBranchCount = 0;
+
+      for (let r = startRow; r < rawRows.length; r++) {
+        const row = rawRows[r];
+        if (!Array.isArray(row) || row.length === 0) continue;
+
+        const partNo = cleanIdString(row[partCol]).toUpperCase();
+        if (!partNo || partNo.toLowerCase().includes('total')) continue;
+
+        const matchedBr = matchBranchName(row[branchCol]);
+        if (!matchedBr) {
+          if (String(row[branchCol] || '').trim()) unmatchedBranchCount++;
+          continue;
+        }
+
+        const qtyVal = Math.max(0, Math.round(Number(String(row[qtyCol] ?? '1').replace(/,/g, '')) || 0));
+        if (qtyVal <= 0) continue;
+
+        if (!state.branchSplits[partNo]) state.branchSplits[partNo] = {};
+        state.branchSplits[partNo][matchedBr] = (Number(state.branchSplits[partNo][matchedBr]) || 0) + qtyVal;
+        state.expandedSplits[partNo] = true;
+        appliedCount++;
+      }
+
+      saveState();
+      if (appliedCount > 0) {
+        beepBranchAlert();
+        const extra = unmatchedBranchCount > 0 ? ` (${unmatchedBranchCount} unknown branch rows skipped)` : '';
+        showToast(`🏢 Applied ${appliedCount} branch pending entries${extra} ✓`);
+      } else {
+        beepWarning();
+        showToast('No matching Part Number + Branch + Qty rows found.');
+      }
+
+      if (state.currentTab === 'parts') renderPartTab();
+      else if (state.currentTab === 'box') renderBoxTab();
+    }
+
+    function clearAllBranchSplits() {
+      state.branchSplits = {};
+      state.expandedSplits = {};
+      saveState();
+      beepDelete();
+      showToast('Cleared all branch splits ✓');
+      if (state.currentTab === 'parts') renderPartTab();
+      else if (state.currentTab === 'box') renderBoxTab();
     }
 
     /* NAVIGATION, MODAL, TOAST & INIT */
